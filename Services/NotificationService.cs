@@ -156,34 +156,6 @@ namespace ThreadPilot.Services
             }
         }
 
-        public async Task ShowPowerPlanChangeNotificationAsync(string oldPlan, string newPlan, string processName = "")
-        {
-            if (!this.settings.EnablePowerPlanChangeNotifications)
-            {
-                return;
-            }
-
-            var title = this.GetLocalizedString("Notification_PowerPlanChangedTitle");
-            var message = string.IsNullOrEmpty(processName)
-                ? string.Format(
-                    this.GetLocalizedString("Notification_PowerPlanChangedFormat"),
-                    oldPlan,
-                    newPlan)
-                : string.Format(
-                    this.GetLocalizedString("Notification_PowerPlanChangedProcessFormat"),
-                    newPlan,
-                    processName);
-
-            var notification = new NotificationModel(title, message, NotificationType.PowerPlanChange)
-            {
-                Category = "PowerPlan",
-                SourceService = "PowerPlanService",
-                Priority = NotificationPriority.Normal,
-            };
-
-            await this.ShowNotificationAsync(notification);
-        }
-
         public async Task ShowProcessMonitoringNotificationAsync(string message, bool isEnabled)
         {
             if (!this.settings.EnableProcessMonitoringNotifications)
@@ -328,7 +300,6 @@ namespace ThreadPilot.Services
 
             return type switch
             {
-                NotificationType.PowerPlanChange => this.settings.EnablePowerPlanChangeNotifications,
                 NotificationType.ProcessMonitoring => this.settings.EnableProcessMonitoringNotifications,
                 NotificationType.Error => this.settings.EnableErrorNotifications,
                 NotificationType.Success => this.settings.EnableSuccessNotifications,

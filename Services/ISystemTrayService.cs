@@ -16,8 +16,6 @@ namespace ThreadPilot.Services
 
         event EventHandler? SettingsRequested;
 
-        event EventHandler<PowerPlanChangeRequestedEventArgs>? PowerPlanChangeRequested;
-
         event EventHandler<ProfileApplicationRequestedEventArgs>? ProfileApplicationRequested;
 
         event EventHandler? PerformanceDashboardRequested;
@@ -46,13 +44,9 @@ namespace ThreadPilot.Services
 
         void ApplyTheme(bool useDarkTheme);
 
-        void UpdatePowerPlans(IEnumerable<PowerPlanModel> powerPlans, PowerPlanModel? activePlan);
-
         void UpdateProfiles(IEnumerable<string> profileNames);
 
-        void UpdateSystemStatus(string currentPowerPlan);
-
-        void UpdateSystemStatus(string currentPowerPlan, double cpuUsage, double memoryUsage);
+        void UpdateSystemStatus(double cpuUsage, double memoryUsage);
     }
 
     public class MonitoringToggleEventArgs : EventArgs
@@ -62,19 +56,6 @@ namespace ThreadPilot.Services
         public MonitoringToggleEventArgs(bool enableMonitoring)
         {
             this.EnableMonitoring = enableMonitoring;
-        }
-    }
-
-    public class PowerPlanChangeRequestedEventArgs : EventArgs
-    {
-        public string PowerPlanGuid { get; }
-
-        public string PowerPlanName { get; }
-
-        public PowerPlanChangeRequestedEventArgs(string powerPlanGuid, string powerPlanName)
-        {
-            this.PowerPlanGuid = powerPlanGuid;
-            this.PowerPlanName = powerPlanName;
         }
     }
 

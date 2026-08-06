@@ -19,18 +19,15 @@ namespace ThreadPilot.Services
 
     public sealed class SystemTrayStatusUpdater : ISystemTrayStatusUpdater
     {
-        private readonly IPowerPlanService powerPlanService;
         private readonly Lazy<IPerformanceMonitoringService> performanceService;
         private readonly ILocalizationService? localizationService;
         private readonly ILogger<SystemTrayStatusUpdater>? logger;
 
         public SystemTrayStatusUpdater(
-            IPowerPlanService powerPlanService,
             Lazy<IPerformanceMonitoringService> performanceService,
             ILocalizationService? localizationService = null,
             ILogger<SystemTrayStatusUpdater>? logger = null)
         {
-            this.powerPlanService = powerPlanService ?? throw new ArgumentNullException(nameof(powerPlanService));
             this.performanceService = performanceService ?? throw new ArgumentNullException(nameof(performanceService));
             this.localizationService = localizationService;
             this.logger = logger;
@@ -43,13 +40,9 @@ namespace ThreadPilot.Services
             ArgumentNullException.ThrowIfNull(systemTrayService);
             ArgumentNullException.ThrowIfNull(dispatchAsync);
 
-            var activePowerPlan = await this.UpdatePowerPlanMenuAsync(systemTrayService, dispatchAsync).ConfigureAwait(false);
             await this.UpdateProfileMenuAsync(systemTrayService, dispatchAsync).ConfigureAwait(false);
 
-            await this.UpdateStatusCoreAsync(
-                systemTrayService,
-                activePowerPlan,
-                dispatchAsync).ConfigureAwait(false);
+            await this.UpdateStatusCoreAsync(systemTrayService, dispatchAsync).ConfigureAwait(false);
         }
 
         public async Task<bool> UpdateStatusAsync(ISystemTrayService systemTrayService, Func<Action, Task> dispatchAsync)
@@ -59,8 +52,7 @@ namespace ThreadPilot.Services
 
             try
             {
-                var activePowerPlan = await this.powerPlanService.GetActivePowerPlan().ConfigureAwait(false);
-                await this.UpdateStatusCoreAsync(systemTrayService, activePowerPlan, dispatchAsync).ConfigureAwait(false);
+                await this.UpdateStatusCoreAsync(systemTrayService, dispatchAsync).ConfigureAwait(false);
                 return true;
             }
             catch (Exception ex)
@@ -68,17 +60,6 @@ namespace ThreadPilot.Services
                 this.logger?.LogDebug(ex, "Failed to update the system tray status");
                 return false;
             }
-        }
-
-        private async Task<PowerPlanModel?> UpdatePowerPlanMenuAsync(
-            ISystemTrayService systemTrayService,
-            Func<Action, Task> dispatchAsync)
-        {
-            var powerPlans = await this.powerPlanService.GetPowerPlansAsync().ConfigureAwait(false);
-            var activePowerPlan = powerPlans.FirstOrDefault(plan => plan.IsActive);
-
-            await dispatchAsync(() => systemTrayService.UpdatePowerPlans(powerPlans, activePowerPlan)).ConfigureAwait(false);
-            return activePowerPlan;
         }
 
         private async Task UpdateProfileMenuAsync(
@@ -109,14 +90,10 @@ namespace ThreadPilot.Services
 
         private async Task UpdateStatusCoreAsync(
             ISystemTrayService systemTrayService,
-            PowerPlanModel? activePowerPlan,
             Func<Action, Task> dispatchAsync)
         {
-            var planName = activePowerPlan?.Name ?? this.Localize("SystemTray_Unknown", "Unknown");
-
             if (!this.ShouldRunPerformanceStatusUpdates)
             {
-                await dispatchAsync(() => systemTrayService.UpdateSystemStatus(planName)).ConfigureAwait(false);
                 return;
             }
 
@@ -129,18 +106,14 @@ namespace ThreadPilot.Services
                 {
                     var currentMetrics = await metricsTask.ConfigureAwait(false);
                     await dispatchAsync(() => systemTrayService.UpdateSystemStatus(
-                        planName,
                         currentMetrics?.TotalCpuUsage ?? 0.0,
                         currentMetrics?.MemoryUsagePercentage ?? 0.0)).ConfigureAwait(false);
-                    return;
                 }
             }
             catch
             {
-                // Fall back to non-performance status below.
+                this.logger?.LogDebug("System metrics were unavailable for the tray status update");
             }
-
-            await dispatchAsync(() => systemTrayService.UpdateSystemStatus(planName)).ConfigureAwait(false);
         }
 
         private string Localize(string key, string fallback)

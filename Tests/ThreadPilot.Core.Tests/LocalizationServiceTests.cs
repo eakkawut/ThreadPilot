@@ -274,8 +274,6 @@ namespace ThreadPilot.Core.Tests
                 "MainWindow.xaml",
                 Path.Combine("Views", "ProcessView.xaml"),
                 Path.Combine("Views", "MasksView.xaml"),
-                Path.Combine("Views", "PowerPlanView.xaml"),
-                Path.Combine("Views", "ProcessPowerPlanAssociationView.xaml"),
                 Path.Combine("Views", "PerformanceView.xaml"),
                 Path.Combine("Views", "LogViewerView.xaml"),
                 Path.Combine("Views", "SystemTweaksView.xaml"),

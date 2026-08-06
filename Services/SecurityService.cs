@@ -19,11 +19,6 @@ namespace ThreadPilot.Services
         {
             "SetProcessAffinity",
             "SetProcessPriority",
-            "ChangePowerPlan",
-            "ImportPowerPlan",
-            "CreatePowerPlan",
-            "DeletePowerPlan",
-            "ModifyPowerPlanSettings",
             "ApplicationRestart",
             "CreateScheduledTask",
             "DeleteScheduledTask",
@@ -210,51 +205,9 @@ namespace ThreadPilot.Services
             }
         }
 
-        public bool ValidatePowerPlanOperation(string powerPlanId, string operation)
-        {
-            if (string.IsNullOrWhiteSpace(powerPlanId) || string.IsNullOrWhiteSpace(operation))
-            {
-                this.logger.LogWarning("Attempted to validate power plan operation with null or empty parameters");
-                return false;
-            }
-
-            // Validate the operation
-            var isValidOperation = operation switch
-            {
-                "ChangePowerPlan" => true,
-                "ImportPowerPlan" => true,
-                "CreatePowerPlan" => true,
-                "DeletePowerPlan" => !IsSystemPowerPlan(powerPlanId), // Don't allow deletion of system power plans
-                "ModifyPowerPlanSettings" => true,
-                _ => false,
-            };
-
-            if (!isValidOperation)
-            {
-                this.logger.LogWarning(
-                    "Attempted to perform invalid power plan operation '{Operation}' on '{PowerPlanId}'",
-                    operation, powerPlanId);
-            }
-
-            return isValidOperation;
-        }
-
         public string[] GetAllowedElevatedOperations()
         {
             return AllowedElevatedOperations.ToArray();
-        }
-
-        private static bool IsSystemPowerPlan(string powerPlanId)
-        {
-            // Common system power plan GUIDs
-            var systemPowerPlans = new[]
-            {
-                "381b4222-f694-41f0-9685-ff5bb260df2e", // Balanced
-                "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", // High performance
-                "a1841308-3541-4fab-bc81-f71556f20b4a",  // Power saver
-            };
-
-            return systemPowerPlans.Contains(powerPlanId, StringComparer.OrdinalIgnoreCase);
         }
 
         private static string NormalizeProcessName(string processName)

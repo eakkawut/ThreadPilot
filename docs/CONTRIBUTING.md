@@ -43,7 +43,7 @@ Thanks for helping improve ThreadPilot.
 - I ran tests and validated impacted features.
 - I updated documentation for any user-facing or architectural changes.
 - I validated no credentials or secrets were introduced.
-- I included risk notes for any changes touching elevation, process control, or power plans.
+- I included risk notes for any changes touching elevation or process control.
 - I did not vendor scanner binaries/docs (for example `gitleaks-bin`); security tools must run from CI runtime downloads.
 
 ## Coding Standards
@@ -54,7 +54,7 @@ Thanks for helping improve ThreadPilot.
 
 ## Testing Expectations
 - Add unit tests for new logic when feasible.
-- Add or update integration checks for process and power plan workflows.
+- Add or update integration checks for process and saved-rule workflows.
 - Validate behavior on Windows 11; Windows 10 is best effort.
 
 ## Artifact Cleanup Policy

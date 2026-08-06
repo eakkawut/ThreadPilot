@@ -125,16 +125,6 @@
                             <ui:SymbolIcon Symbol="BranchFork24"/>
                         </ui:NavigationViewItem.Icon>
                     </ui:NavigationViewItem>
-                    <ui:NavigationViewItem x:Name="NavPower" Content="{DynamicResource MainWindow_NavPower}" Tag="Power" TargetPageTag="Power" Click="NavMenuItem_Click">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="Power24"/>
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                    <ui:NavigationViewItem x:Name="NavRules" Content="{DynamicResource MainWindow_NavRules}" Tag="Rules" TargetPageTag="Rules" Click="NavMenuItem_Click">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="TasksApp24"/>
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
                     <ui:NavigationViewItem x:Name="NavPerf" Content="{DynamicResource MainWindow_NavDiagnostics}" Tag="Performance" TargetPageTag="Performance" Click="NavMenuItem_Click">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon Symbol="DataHistogram24"/>
@@ -223,10 +213,6 @@
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
 
                                 <StackPanel Margin="20,0,0,0">
-                                    <TextBlock Text="{DynamicResource MainWindow_ElevationWarningPowerPlans}"
-                                               TextWrapping="Wrap"
-                                               Margin="0,0,0,4"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                                     <TextBlock Text="{DynamicResource MainWindow_ElevationWarningAffinity}"
                                                TextWrapping="Wrap"
                                                Margin="0,0,0,4"
@@ -263,8 +249,6 @@
                     <Grid Grid.Row="1">
                         <views:ProcessView x:Name="ProcessManagementTab" Visibility="Visible"/>
                         <views:MasksView x:Name="CoreMasksTab" Visibility="Collapsed"/>
-                        <views:PowerPlanView x:Name="PowerPlanViewControl" Visibility="Collapsed"/>
-                        <views:ProcessPowerPlanAssociationView x:Name="AssociationView" Visibility="Collapsed"/>
                         <views:PerformanceView x:Name="PerformanceViewControl" Visibility="Collapsed"/>
                         <views:LogViewerView x:Name="LogViewerViewControl" Visibility="Collapsed"/>
                         <views:SystemTweaksView x:Name="SystemTweaksView" Visibility="Collapsed"/>

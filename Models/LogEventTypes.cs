@@ -2,16 +2,6 @@ namespace ThreadPilot.Models
 {
     public static class LogEventTypes
     {
-        public static class PowerPlan
-        {
-            public const string Changed = "PowerPlanChanged";
-            public const string ChangeRequested = "PowerPlanChangeRequested";
-            public const string ChangeFailed = "PowerPlanChangeFailed";
-            public const string Restored = "PowerPlanRestored";
-            public const string DefaultSet = "DefaultPowerPlanSet";
-            public const string EnumerationFailed = "PowerPlanEnumerationFailed";
-        }
-
         public static class ProcessMonitoring
         {
             public const string Started = "ProcessStarted";
@@ -23,7 +13,7 @@ namespace ThreadPilot.Models
             public const string PollingFallback = "PollingFallbackActivated";
             public const string ProcessDetected = "ProcessDetected";
             public const string ProcessLost = "ProcessLost";
-            public const string AssociationTriggered = "AssociationTriggered";
+            public const string PersistentRuleApplied = "PersistentRuleApplied";
         }
 
         public static class UserActions
@@ -31,8 +21,6 @@ namespace ThreadPilot.Models
             public const string SettingsChanged = "SettingsChanged";
             public const string ProcessAffinityChanged = "ProcessAffinityChanged";
             public const string ProcessPriorityChanged = "ProcessPriorityChanged";
-            public const string AssociationAdded = "AssociationAdded";
-            public const string AssociationRemoved = "AssociationRemoved";
             public const string MonitoringToggled = "MonitoringToggled";
             public const string GameBoostToggled = "GameBoostToggled";
             public const string AutostartToggled = "AutostartToggled";
@@ -81,7 +69,6 @@ namespace ThreadPilot.Models
 
     public static class LogCategories
     {
-        public const string PowerPlan = "PowerPlan";
         public const string ProcessMonitoring = "ProcessMonitoring";
         public const string UserAction = "UserAction";
         public const string System = "System";
@@ -96,8 +83,6 @@ namespace ThreadPilot.Models
     {
         public const string ProcessName = "ProcessName";
         public const string ProcessId = "ProcessId";
-        public const string PowerPlanId = "PowerPlanId";
-        public const string PowerPlanName = "PowerPlanName";
         public const string GameName = "GameName";
         public const string UserId = "UserId";
         public const string SessionId = "SessionId";
@@ -120,15 +105,6 @@ namespace ThreadPilot.Models
             {
                 [LogProperties.ProcessName] = processName,
                 [LogProperties.ProcessId] = processId,
-            };
-        }
-
-        public static Dictionary<string, object> CreatePowerPlanData(string planId, string planName)
-        {
-            return new Dictionary<string, object>
-            {
-                [LogProperties.PowerPlanId] = planId,
-                [LogProperties.PowerPlanName] = planName,
             };
         }
 

@@ -44,7 +44,6 @@ namespace ThreadPilot.Core.Tests
                 "protected override void OnExit");
 
             Assert.DoesNotContain("ProcessViewModel", smokeTestMethod, StringComparison.Ordinal);
-            Assert.DoesNotContain("PowerPlanViewModel", smokeTestMethod, StringComparison.Ordinal);
             Assert.DoesNotContain("MainWindow", smokeTestMethod, StringComparison.Ordinal);
         }
 

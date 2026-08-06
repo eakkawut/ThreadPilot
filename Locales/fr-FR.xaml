@@ -7,7 +7,6 @@
     <sys:String x:Key="MainWindow_ElevationWarningTitle">Privilèges d'administrateur recommandés</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningDescription">ThreadPilot s'exécute avec des privilèges limités. Certaines fonctionnalités peuvent ne pas être disponibles.</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningRequired">L'accès administrateur est requis pour :</sys:String>
-    <sys:String x:Key="MainWindow_ElevationWarningPowerPlans">• Modification des configurations du plan d'alimentation</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningAffinity">• Modification de l'affinité et de la priorité du processus CPU</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningTweaks">• Application d'optimisations et de réglages au niveau du système</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningProtected">• Gestion des processus protégés</sys:String>
@@ -17,8 +16,6 @@
     <!-- MainWindow Navigation -->
     <sys:String x:Key="MainWindow_NavProcess">Gestion des processus</sys:String>
     <sys:String x:Key="MainWindow_NavMasks">Masques CPU</sys:String>
-    <sys:String x:Key="MainWindow_NavPower">Plans d'alimentation</sys:String>
-    <sys:String x:Key="MainWindow_NavRules">Règles</sys:String>
     <sys:String x:Key="MainWindow_NavDiagnostics">Diagnostic</sys:String>
     <sys:String x:Key="MainWindow_NavActivity">Activité de ThreadPilot</sys:String>
     <sys:String x:Key="MainWindow_NavTweaks">Optimisations</sys:String>
@@ -136,7 +133,6 @@
     <sys:String x:Key="PerformanceView_Refresh">Actualiser</sys:String>
     <sys:String x:Key="PerformanceView_RefreshTooltip">Actualiser l'instantané actuel du tableau de bord</sys:String>
 
-    <sys:String x:Key="PerformanceView_GlobalPowerPlan">Plan d'alimentation mondial</sys:String>
     <sys:String x:Key="PerformanceView_ProcessHotspots">Points chauds de traitement</sys:String>
     <sys:String x:Key="PerformanceView_Filter">Filtrer</sys:String>
     <sys:String x:Key="PerformanceView_Memory">Mémoire</sys:String>
@@ -157,87 +153,8 @@
     <sys:String x:Key="PerformanceView_Metrics">Métriques</sys:String>
     <sys:String x:Key="PerformanceView_Processes">Processus</sys:String>
 
-    <!-- PowerPlanView -->
-    <sys:String x:Key="PowerPlanView_Title">Plans d'alimentation</sys:String>
-    <sys:String x:Key="PowerPlanView_Subtitle">Gérez le plan d'alimentation Windows actif et importez des profils .pow personnalisés</sys:String>
-    <sys:String x:Key="PowerPlanView_WindowsPowerPlans">Windows Plans d'alimentation</sys:String>
-    <sys:String x:Key="PowerPlanView_SelectActiveTip">Sélectionnez le plan Windows à rendre actif.</sys:String>
-    <sys:String x:Key="PowerPlanView_SetActive">Définir comme plan Windows actif</sys:String>
-    <sys:String x:Key="PowerPlanView_SetActiveTooltip">Remplacez le plan d'alimentation Windows actif par le plan sélectionné</sys:String>
-    <sys:String x:Key="PowerPlanView_Refresh">Actualiser les plans</sys:String>
-    <sys:String x:Key="PowerPlanView_RefreshTooltip">Actualiser la liste des plans d'alimentation disponibles</sys:String>
-    <sys:String x:Key="PowerPlanView_CustomPowerPlans">Plans d'alimentation personnalisés</sys:String>
-    <sys:String x:Key="PowerPlanView_LocalPlansTip">Fichiers .pow locaux prêts à être importés dans Windows.</sys:String>
-    <sys:String x:Key="PowerPlanView_ImportSelected">Importer le fichier .pow sélectionné</sys:String>
-    <sys:String x:Key="PowerPlanView_ImportSelectedTooltip">Importez le fichier .pow personnalisé sélectionné dans Windows</sys:String>
-    <sys:String x:Key="PowerPlanView_AddFile">Ajouter un fichier .pow</sys:String>
-    <sys:String x:Key="PowerPlanView_AddFileTooltip">Ajouter un nouveau fichier de plan d'alimentation personnalisé à la bibliothèque personnalisée</sys:String>
-    <sys:String x:Key="PowerPlanView_Delete">Supprimer</sys:String>
-    <sys:String x:Key="PowerPlanView_Active">Actif</sys:String>
 
-    <!-- ProcessPowerPlanAssociationView -->
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Title">Règles et automatisation</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Subtitle">La surveillance de l'automatisation surveille les événements de démarrage/arrêt du processus et applique le plan d'alimentation configuré, le masque CPU et les règles de priorité.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RuleEditor">Éditeur de règles</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_EditorSubtitle">Créez une règle à partir d'un processus exécutable ou en cours d'exécution pour automatiser le plan d'alimentation, le masque CPU et le comportement de priorité.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ExecutableMatch">Correspondance exécutable :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_MatchByPath">Correspondance par chemin</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_MatchByPathTooltip">Faire correspondre les processus par chemin complet au lieu de simplement le nom de l'exécutable</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Browse">Rechercher un exécutable</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_BrowseTooltip">Cliquez pour sélectionner un fichier exécutable (.exe) sur votre ordinateur</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ExecutableHelp">Choisissez un exécutable. La correspondance par chemin est plus précise ; la correspondance par nom s'applique à tout processus portant ce nom d'exécutable.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseRunningProcess">Utiliser le processus en cours :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseRunningProcessTooltip">Sélectionnez un processus en cours d'exécution pour utiliser son exécutable</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseSelectedProcess">Utiliser le processus sélectionné</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseSelectedProcessTooltip">Utiliser l'exécutable du processus en cours d'exécution sélectionné</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePowerPlan">Plan d'alimentation de règle (commutateur global) :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePowerPlanHelp">Lorsque cette règle correspond, Windows change le plan d’alimentation actif global.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RuleCpuMask">Règle CPU Masque :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RuleCpuMaskHelp">Facultatif : Sélectionnez un masque CPU à appliquer au démarrage de ce processus.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePriority">Priorité des règles</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Update">Mise à jour</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePriorityHelp">Facultatif : Sélectionnez la priorité du processus à appliquer au démarrage de ce processus.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AssociationPriority">Priorité de l'association :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AssociationPriorityHelp">Les associations de priorité plus élevée sont prioritaires en cas de correspondance multiple</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AddRule">Ajouter une règle</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UpdateRule">Mettre à jour la règle sélectionnée</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UpdateRuleTooltip">Mettre à jour l'association sélectionnée</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ClearSelection">Effacer la sélection</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ClearSelectionTooltip">Effacer l'exécutable sélectionné</sys:String>
 
-    <sys:String x:Key="ProcessPowerPlanAssociationView_CurrentRules">Règles actuelles</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulesDescription">Définissez des règles par processus. Les plans d’alimentation sont mondiaux ; les masques et les priorités s'appliquent aux processus de correspondance.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Remove">Supprimer</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RemoveTooltip">Supprimer l'association sélectionnée</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_DefaultPowerPlan">Plan d'alimentation par défaut (repli lorsqu'aucune règle ne correspond)</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_DefaultPowerPlanHelp">Plan d'alimentation à utiliser lorsqu'aucun processus associé n'est en cours d'exécution :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SetDefault">Définir le plan d'alimentation par défaut</sys:String>
-
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SettingsTitle">Paramètres de surveillance de l'automatisation</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_EnableWmi">Activer l'automatisation basée sur les événements (WMI)</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_EnableFallback">Activer l'interrogation de secours automatisée</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_PollingInterval">Intervalle d'interrogation (secondes) :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ChangeDelay">Délai de changement de mode d'alimentation (ms) :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_PreventDuplicates">Empêcher les modifications du plan d'alimentation en double</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SaveConfig">Enregistrer la configuration</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_NoRules">Aucune règle d'automatisation pour l'instant</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Status">Statut :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AutomationMonitoring">Surveillance de l'automatisation</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_StartAutomation">Démarrer la surveillance de l'automatisation</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_StopAutomation">Arrêter la surveillance de l'automatisation</sys:String>
-
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AppliedToMatching">Appliqué à chaque processus de correspondance lors de l'exécution de la règle d'automatisation.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AppliedOnlyToMatching">Appliqué uniquement aux processus de correspondance ; cela ne modifie pas le plan d’alimentation global Windows.</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SelectedExecutable">Exécutable sélectionné :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_DescriptionLabel">Descriptif :</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AutomationService">Service d'automatisation</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulesHeader">Règles</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Executable">Exécutable</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_PowerPlan">Plan d'alimentation</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_CpuMask">CPU Masque</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Priority">Priorité</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Description">Descriptif</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ProcessPriority">Priorité du processus :</sys:String>
 
     <!-- ProcessView -->
     <sys:String x:Key="ProcessView_Title">Gestion des processus</sys:String>
@@ -258,10 +175,6 @@
     <sys:String x:Key="ProcessView_SelectedProcess">Processus sélectionné</sys:String>
     <sys:String x:Key="ProcessView_NoProcessSelected">Aucun processus sélectionné</sys:String>
     <sys:String x:Key="ProcessView_SelectProcessTip">Sélectionnez un processus dans le tableau pour activer les actions d'affinité, de priorité, de plan d'alimentation et de règle.</sys:String>
-    <sys:String x:Key="ProcessView_PowerPlanPending">Plan d'alimentation/Paramètres en attente</sys:String>
-    <sys:String x:Key="ProcessView_PowerPlanTooltip">Choisissez le plan d'alimentation à activer manuellement ou à inclure avec une application rapide</sys:String>
-    <sys:String x:Key="ProcessView_SetPowerPlan">Définir le plan d'alimentation</sys:String>
-    <sys:String x:Key="ProcessView_SetPowerPlanTooltip">Activer le plan d'alimentation Windows sélectionné</sys:String>
 
     <sys:String x:Key="ProcessView_PendingCoreMask">Masque de base en attente</sys:String>
     <sys:String x:Key="ProcessView_StageMaskTooltip">Sélectionnez un masque pour le mettre en scène. Cela ne modifie pas l'affinité du système d'exploitation jusqu'à ce que vous cliquiez sur Appliquer l'affinité.</sys:String>
@@ -315,13 +228,13 @@
     <sys:String x:Key="ProcessView_CopyProcessInfo">Copier les informations sur le processus</sys:String>
     <sys:String x:Key="ProcessView_OpenLocation">Emplacement de l'exécutable ouvert</sys:String>
     <sys:String x:Key="ProcessView_ClearCpuSets">Effacer les ensembles CPU</sys:String>
+    <sys:String x:Key="ProcessView_PendingSettings">Paramètres en attente</sys:String>
     <sys:String x:Key="ProcessView_ApplyPendingSettings">Appliquer les paramètres en attente</sys:String>
     <sys:String x:Key="ProcessView_ApplyPendingSettingsTooltip">Appliquer l'affinité en attente et le plan d'alimentation sélectionné au processus sélectionné</sys:String>
     <sys:String x:Key="ProcessView_RulesAppliedOnlyWhenConfigured">Les règles et les modifications sont appliquées par ThreadPilot uniquement lorsqu'elles sont configurées.</sys:String>
     <sys:String x:Key="ProcessView_CurrentProcessStatus">Statut actuel du processus</sys:String>
     <sys:String x:Key="ProcessView_AdvancedAffinityPicker">Sélecteur d'affinité avancé</sys:String>
     <sys:String x:Key="ProcessView_RowMaskTooltip">Sélectionnez le masque en attente pour les actions d'affinité du menu contextuel des lignes</sys:String>
-    <sys:String x:Key="ProcessView_SelectedPowerPlan">Plan d'alimentation sélectionné</sys:String>
     <sys:String x:Key="ProcessView_SaveAsRule">Enregistrer comme règle</sys:String>
     <sys:String x:Key="ProcessView_NoVisibleWindowTitle">Aucun titre de fenêtre visible</sys:String>
     <sys:String x:Key="ProcessView_BatchLabel">Traitement par lots</sys:String>
@@ -390,7 +303,6 @@
     <sys:String x:Key="SettingsView_EnableBalloon">Activer les notifications par bulles (barre d'état système)</sys:String>
     <sys:String x:Key="SettingsView_EnableToast">Activer les notifications toast (Windows 10+)</sys:String>
     <sys:String x:Key="SettingsView_NotificationTypes">Types de notifications</sys:String>
-    <sys:String x:Key="SettingsView_NotifyPowerPlan">Modifications du plan d'alimentation</sys:String>
     <sys:String x:Key="SettingsView_NotifyProcess">Événements de surveillance des processus</sys:String>
     <sys:String x:Key="SettingsView_NotifyError">Notifications d'erreur</sys:String>
     <sys:String x:Key="SettingsView_NotifySuccess">Notifications de réussite</sys:String>
@@ -596,17 +508,15 @@
     <sys:String x:Key="SystemTray_SelectedProcessFormat">Sélectionné : {0}</sys:String>
     <sys:String x:Key="SystemTray_ApplyPendingToSelected">Appliquer les paramètres en attente au processus sélectionné</sys:String>
     <sys:String x:Key="SystemTray_ApplyPendingToProcessFormat">Appliquer les paramètres en attente à {0}</sys:String>
-    <sys:String x:Key="SystemTray_PowerPlans">🔋 Plans d'alimentation</sys:String>
     <sys:String x:Key="SystemTray_Profiles">📋 Profils</sys:String>
     <sys:String x:Key="SystemTray_Settings">Paramètres</sys:String>
     <sys:String x:Key="SystemTray_Exit">Quitter</sys:String>
     <sys:String x:Key="SystemTray_NoProfilesAvailable">Aucun profil disponible</sys:String>
-    <sys:String x:Key="SystemTray_PowerPlanFormat">Plan d'alimentation : {0}</sys:String>
     <sys:String x:Key="SystemTray_StatusWmiError">Erreur d'automatisation WMI</sys:String>
     <sys:String x:Key="SystemTray_StatusActive">Automatisation active</sys:String>
     <sys:String x:Key="SystemTray_StatusDisabled">Automatisation désactivée</sys:String>
     <sys:String x:Key="SystemTray_Unknown">Inconnu</sys:String>
-    <sys:String x:Key="SystemTray_CpuRamStatusFormat">💻 CPU : {0:F1}% | RAM : {1:F1}% | {2}</sys:String>
+    <sys:String x:Key="SystemTray_CpuRamStatusFormat">Processeur : {0:F1}% | RAM : {1:F1}%</sys:String>
 
     <!-- ProcessOperationUserMessages -->
     <sys:String x:Key="ProcessOperationUserMessages_AccessDenied">Windows a refusé cette modification. Le processus peut nécessiter des droits d'administrateur ou peut être protégé.</sys:String>
@@ -623,9 +533,6 @@
     <sys:String x:Key="ProcessOperationUserMessages_PersistentRulesProtectedProcessWarning">Le processus semble protégé par un anti-triche ou une protection de processus. ThreadPilot n'essaiera pas de le remplacer.</sys:String>
 
     <!-- Notifications -->
-    <sys:String x:Key="Notification_PowerPlanChangedTitle">Plan d'alimentation modifié</sys:String>
-    <sys:String x:Key="Notification_PowerPlanChangedFormat">Le plan d'alimentation est passé de « {0} » à « {1} »</sys:String>
-    <sys:String x:Key="Notification_PowerPlanChangedProcessFormat">Le plan d'alimentation a été modifié en « {0} » pour le processus « {1} »</sys:String>
     <sys:String x:Key="Notification_ProcessMonitoringEnabled">Surveillance des processus activée</sys:String>
     <sys:String x:Key="Notification_ProcessMonitoringDisabled">Surveillance du processus désactivée</sys:String>
     <sys:String x:Key="Notification_CpuAffinityAppliedTitle">CPU Affinité appliquée</sys:String>

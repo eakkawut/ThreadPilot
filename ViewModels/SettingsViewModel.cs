@@ -23,8 +23,6 @@ namespace ThreadPilot.ViewModels
         private readonly IApplicationSettingsService settingsService;
         private readonly INotificationService notificationService;
         private readonly IAutostartService autostartService;
-        private readonly IPowerPlanService powerPlanService;
-        private readonly IProcessPowerPlanAssociationService associationService;
         private readonly IProcessMonitorManagerService processMonitorManagerService;
         private readonly IThemeService themeService;
         private readonly ISystemTrayService systemTrayService;
@@ -34,8 +32,6 @@ namespace ThreadPilot.ViewModels
         private ApplicationSettingsModel savedSettingsSnapshot;
         private bool isSyncingFromService = false;
         private bool? appliedThemePreference;
-        private string cachedDefaultPowerPlanGuid = string.Empty;
-        private string cachedDefaultPowerPlanName = string.Empty;
         private UpdateReleaseInfo? availableUpdate;
         private static readonly JsonSerializerOptions ImportExportJsonOptions = new()
         {
@@ -59,9 +55,6 @@ namespace ThreadPilot.ViewModels
 
         public bool HasPendingChanges => this.HasUnsavedChanges;
 
-        [ObservableProperty]
-        private ObservableCollection<PowerPlanModel> availablePowerPlans = new();
-
         public string ApplicationVersion { get; }
 
         public ICommand SaveSettingsCommand { get; }
@@ -74,7 +67,6 @@ namespace ThreadPilot.ViewModels
 
         public ICommand TestNotificationCommand { get; }
 
-        public ICommand RefreshPowerPlansCommand { get; }
 
         public ICommand CheckUpdatesCommand { get; }
 
@@ -96,8 +88,6 @@ namespace ThreadPilot.ViewModels
             IApplicationSettingsService settingsService,
             INotificationService notificationService,
             IAutostartService autostartService,
-            IPowerPlanService powerPlanService,
-            IProcessPowerPlanAssociationService associationService,
             IProcessMonitorManagerService processMonitorManagerService,
             IThemeService themeService,
             ISystemTrayService systemTrayService,
@@ -111,8 +101,6 @@ namespace ThreadPilot.ViewModels
             this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
             this.notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             this.autostartService = autostartService ?? throw new ArgumentNullException(nameof(autostartService));
-            this.powerPlanService = powerPlanService ?? throw new ArgumentNullException(nameof(powerPlanService));
-            this.associationService = associationService ?? throw new ArgumentNullException(nameof(associationService));
             this.processMonitorManagerService = processMonitorManagerService ?? throw new ArgumentNullException(nameof(processMonitorManagerService));
             this.themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
             this.systemTrayService = systemTrayService ?? throw new ArgumentNullException(nameof(systemTrayService));
@@ -135,7 +123,6 @@ namespace ThreadPilot.ViewModels
             this.ExportSettingsCommand = new AsyncRelayCommand(this.ExportSettingsAsync);
             this.ImportSettingsCommand = new AsyncRelayCommand(this.ImportSettingsAsync);
             this.TestNotificationCommand = new AsyncRelayCommand(this.TestNotificationAsync);
-            this.RefreshPowerPlansCommand = new AsyncRelayCommand(this.RefreshPowerPlansAsync);
             this.CheckUpdatesCommand = new AsyncRelayCommand(this.CheckUpdatesAsync);
             this.DownloadAndInstallUpdateCommand = new AsyncRelayCommand(
                 this.DownloadAndInstallUpdateAsync,
@@ -153,7 +140,6 @@ namespace ThreadPilot.ViewModels
         public override async Task InitializeAsync()
         {
             await this.RefreshSettingsAsync();
-            await this.RefreshPowerPlansAsync();
         }
 
         private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -274,17 +260,12 @@ namespace ThreadPilot.ViewModels
 
         private async Task SaveSettingsAsync()
         {
-            string previousDefaultPowerPlanGuid = string.Empty;
-            string previousDefaultPowerPlanName = string.Empty;
-
             try
             {
                 this.IsLoading = true;
                 this.StatusMessage = this.GetLocalizedString("Settings_StatusSaving", "Saving settings...");
                 var warnings = new List<string>();
 
-                previousDefaultPowerPlanGuid = this.Settings.DefaultPowerPlanId;
-                previousDefaultPowerPlanName = this.Settings.DefaultPowerPlanName;
 
                 // Handle autostart setting
                 var currentAutostartState = await this.autostartService.CheckAutostartStatusAsync();
@@ -353,9 +334,6 @@ namespace ThreadPilot.ViewModels
             }
             catch (Exception ex)
             {
-                this.Settings.DefaultPowerPlanId = previousDefaultPowerPlanGuid;
-                this.Settings.DefaultPowerPlanName = previousDefaultPowerPlanName;
-
                 this.StatusMessage = this.GetLocalizedString("Settings_StatusErrorSavingFormat", "Error saving settings: {0}", ex.Message);
                 this.Logger.LogError(ex, "Error saving settings");
 
@@ -423,14 +401,11 @@ namespace ThreadPilot.ViewModels
                 }
 
                 var settingsSnapshot = (ApplicationSettingsModel)this.Settings.Clone();
-                var rulesSnapshot = CloneConfiguration(this.associationService.Configuration);
-
                 var bundle = new ConfigurationBundle
                 {
-                    SchemaVersion = "2.0",
+                    SchemaVersion = "3.0",
                     ExportedAtUtc = DateTime.UtcNow,
                     Settings = settingsSnapshot,
-                    ProcessMonitorConfiguration = rulesSnapshot,
                 };
 
                 var json = JsonSerializer.Serialize(bundle, ImportExportJsonOptions);
@@ -490,14 +465,6 @@ namespace ThreadPilot.ViewModels
                 {
                     await this.settingsService.UpdateSettingsAsync(bundle.Settings);
 
-                    var importedConfiguration = bundle.ProcessMonitorConfiguration ?? new ProcessMonitorConfiguration();
-                    var replaced = await this.associationService.ReplaceConfigurationAsync(importedConfiguration);
-                    if (!replaced)
-                    {
-                        throw new InvalidOperationException("Failed to apply imported rules configuration");
-                    }
-
-                    await this.processMonitorManagerService.RefreshConfigurationAsync();
                     this.processMonitorManagerService.UpdateSettings();
                     await this.RefreshSettingsAsync();
                     this.HasUnsavedChanges = false;
@@ -570,17 +537,8 @@ namespace ThreadPilot.ViewModels
                 this.StatusMessage = this.GetLocalizedString("Settings_StatusLoading", "Loading settings...");
 
                 await this.settingsService.LoadSettingsAsync();
-                await this.associationService.LoadConfigurationAsync();
 
                 var settingsSnapshot = this.settingsService.Settings;
-                var (defaultPowerPlanGuid, defaultPowerPlanName) = await this.associationService.GetDefaultPowerPlanAsync();
-                this.cachedDefaultPowerPlanGuid = defaultPowerPlanGuid;
-                this.cachedDefaultPowerPlanName = defaultPowerPlanName;
-                if (!string.IsNullOrWhiteSpace(defaultPowerPlanGuid))
-                {
-                    settingsSnapshot.DefaultPowerPlanId = defaultPowerPlanGuid;
-                    settingsSnapshot.DefaultPowerPlanName = defaultPowerPlanName;
-                }
 
                 this.isSyncingFromService = true;
                 this.Settings.CopyFrom(settingsSnapshot);
@@ -627,11 +585,6 @@ namespace ThreadPilot.ViewModels
                 try
                 {
                     var persistedSettings = (ApplicationSettingsModel)e.NewSettings.Clone();
-                    if (!string.IsNullOrWhiteSpace(this.cachedDefaultPowerPlanGuid))
-                    {
-                        persistedSettings.DefaultPowerPlanId = this.cachedDefaultPowerPlanGuid;
-                        persistedSettings.DefaultPowerPlanName = this.cachedDefaultPowerPlanName;
-                    }
 
                     if (this.HasUnsavedChanges)
                     {
@@ -658,26 +611,6 @@ namespace ThreadPilot.ViewModels
             this.Settings.PropertyChanged -= this.OnSettingsPropertyChanged;
             this.settingsService.SettingsChanged -= this.OnSettingsServiceSettingsChanged;
             base.OnDispose();
-        }
-
-        private async Task RefreshPowerPlansAsync()
-        {
-            try
-            {
-                var powerPlans = await this.powerPlanService.GetPowerPlansAsync();
-
-                this.AvailablePowerPlans.Clear();
-                foreach (var plan in powerPlans)
-                {
-                    this.AvailablePowerPlans.Add(plan);
-                }
-
-                this.Logger.LogDebug("Refreshed {Count} power plans", this.AvailablePowerPlans.Count);
-            }
-            catch (Exception ex)
-            {
-                this.Logger.LogError(ex, "Failed to refresh power plans");
-            }
         }
 
         private async Task CheckUpdatesAsync()
@@ -868,25 +801,12 @@ namespace ThreadPilot.ViewModels
                     return false;
                 }
 
-                if (!document.RootElement.TryGetProperty("processMonitorConfiguration", out var rulesElement) &&
-                    !document.RootElement.TryGetProperty("rulesConfiguration", out rulesElement))
-                {
-                    return false;
-                }
-
                 var parsedBundle = JsonSerializer.Deserialize<ConfigurationBundle>(json, ImportExportJsonOptions);
                 if (parsedBundle?.Settings == null)
                 {
                     return false;
                 }
 
-                parsedBundle.ProcessMonitorConfiguration =
-                    parsedBundle.ProcessMonitorConfiguration
-                    ?? parsedBundle.RulesConfiguration
-                    ?? JsonSerializer.Deserialize<ProcessMonitorConfiguration>(rulesElement.GetRawText(), ImportExportJsonOptions)
-                    ?? new ProcessMonitorConfiguration();
-
-                parsedBundle.ProcessMonitorConfiguration.Associations ??= new List<ProcessPowerPlanAssociation>();
                 bundle = parsedBundle;
                 return true;
             }
@@ -896,26 +816,13 @@ namespace ThreadPilot.ViewModels
             }
         }
 
-        private static ProcessMonitorConfiguration CloneConfiguration(ProcessMonitorConfiguration source)
-        {
-            var serialized = JsonSerializer.Serialize(source, ImportExportJsonOptions);
-            var clone = JsonSerializer.Deserialize<ProcessMonitorConfiguration>(serialized, ImportExportJsonOptions)
-                ?? new ProcessMonitorConfiguration();
-            clone.Associations ??= new List<ProcessPowerPlanAssociation>();
-            return clone;
-        }
-
         private sealed class ConfigurationBundle
         {
-            public string SchemaVersion { get; set; } = "2.0";
+            public string SchemaVersion { get; set; } = "3.0";
 
             public DateTime ExportedAtUtc { get; set; } = DateTime.UtcNow;
 
             public ApplicationSettingsModel Settings { get; set; } = new ApplicationSettingsModel();
-
-            public ProcessMonitorConfiguration? ProcessMonitorConfiguration { get; set; }
-
-            public ProcessMonitorConfiguration? RulesConfiguration { get; set; }
         }
     }
 }

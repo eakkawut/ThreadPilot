@@ -17,7 +17,6 @@ namespace ThreadPilot.Services
         private ToolStripMenuItem? selectedProcessMenuItem;
         private ToolStripMenuItem? monitoringToggleMenuItem;
         private ToolStripMenuItem? settingsMenuItem;
-        private ToolStripMenuItem? powerPlansMenuItem;
         private ToolStripMenuItem? profilesMenuItem;
         private ToolStripMenuItem? performanceMenuItem;
         private ToolStripMenuItem? systemStatusMenuItem;
@@ -42,8 +41,6 @@ namespace ThreadPilot.Services
         public event EventHandler<MonitoringToggleEventArgs>? MonitoringToggleRequested;
 
         public event EventHandler? SettingsRequested;
-
-        public event EventHandler<PowerPlanChangeRequestedEventArgs>? PowerPlanChangeRequested;
 
         public event EventHandler<ProfileApplicationRequestedEventArgs>? ProfileApplicationRequested;
 
@@ -158,10 +155,6 @@ namespace ThreadPilot.Services
             this.contextMenu.Items.Add(this.quickApplyMenuItem);
 
             this.contextMenu.Items.Add(new ToolStripSeparator());
-
-            // Power Plans submenu
-            this.powerPlansMenuItem = new ToolStripMenuItem(this.Localize("SystemTray_PowerPlans", "ðŸ”‹ Power Plans"));
-            this.contextMenu.Items.Add(this.powerPlansMenuItem);
 
             // Profiles submenu
             this.profilesMenuItem = new ToolStripMenuItem(this.Localize("SystemTray_Profiles", "ðŸ“‹ Profiles"));
@@ -305,14 +298,6 @@ namespace ThreadPilot.Services
             this.PerformanceDashboardRequested?.Invoke(this, EventArgs.Empty);
         }
 
-        private void OnPowerPlanClick(object? sender, EventArgs e)
-        {
-            if (sender is ToolStripMenuItem menuItem && menuItem.Tag is PowerPlanModel powerPlan)
-            {
-                this.PowerPlanChangeRequested?.Invoke(this, new PowerPlanChangeRequestedEventArgs(powerPlan.Guid, powerPlan.Name));
-            }
-        }
-
         private void OnProfileClick(object? sender, EventArgs e)
         {
             if (sender is ToolStripMenuItem menuItem && menuItem.Tag is string profileName)
@@ -413,38 +398,6 @@ namespace ThreadPilot.Services
             this.ApplyContextMenuTheme();
         }
 
-        public void UpdatePowerPlans(IEnumerable<PowerPlanModel> powerPlans, PowerPlanModel? activePlan)
-        {
-            if (this.powerPlansMenuItem == null)
-            {
-                return;
-            }
-
-            try
-            {
-                this.powerPlansMenuItem.DropDownItems.Clear();
-
-                foreach (var powerPlan in powerPlans)
-                {
-                    var menuItem = new ToolStripMenuItem(powerPlan.Name)
-                    {
-                        Tag = powerPlan,
-                        Checked = activePlan?.Guid == powerPlan.Guid,
-                    };
-                    menuItem.Click += this.OnPowerPlanClick;
-                    this.powerPlansMenuItem.DropDownItems.Add(menuItem);
-                }
-
-                this.ApplyContextMenuTheme();
-
-                this.logger.LogDebug("Updated power plans in context menu");
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogWarning(ex, "Failed to update power plans in context menu");
-            }
-        }
-
         public void UpdateProfiles(IEnumerable<string> profileNames)
         {
             if (this.profilesMenuItem == null)
@@ -487,7 +440,7 @@ namespace ThreadPilot.Services
             }
         }
 
-        public void UpdateSystemStatus(string currentPowerPlan, double cpuUsage, double memoryUsage)
+        public void UpdateSystemStatus(double cpuUsage, double memoryUsage)
         {
             if (this.systemStatusMenuItem == null)
             {
@@ -497,31 +450,10 @@ namespace ThreadPilot.Services
             try
             {
                 this.systemStatusMenuItem.Text = string.Format(
-                    this.Localize("SystemTray_CpuRamStatusFormat", "ðŸ’» CPU: {0:F1}% | RAM: {1:F1}% | {2}"),
+                    this.Localize("SystemTray_CpuRamStatusFormat", "CPU: {0:F1}% | RAM: {1:F1}%"),
                     cpuUsage,
-                    memoryUsage,
-                    currentPowerPlan);
+                    memoryUsage);
                 this.logger.LogDebug("Updated system status in context menu");
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogWarning(ex, "Failed to update system status in context menu");
-            }
-        }
-
-        public void UpdateSystemStatus(string currentPowerPlan)
-        {
-            if (this.systemStatusMenuItem == null)
-            {
-                return;
-            }
-
-            try
-            {
-                this.systemStatusMenuItem.Text = string.Format(
-                    this.Localize("SystemTray_PowerPlanFormat", "Power Plan: {0}"),
-                    currentPowerPlan);
-                this.logger.LogDebug("Updated non-performance system status in context menu");
             }
             catch (Exception ex)
             {
@@ -619,11 +551,6 @@ namespace ThreadPilot.Services
             if (this.systemStatusMenuItem != null)
             {
                 this.systemStatusMenuItem.Text = this.Localize("SystemTray_SystemStatus", "System Status");
-            }
-
-            if (this.powerPlansMenuItem != null)
-            {
-                this.powerPlansMenuItem.Text = this.Localize("SystemTray_PowerPlans", "ðŸ”‹ Power Plans");
             }
 
             if (this.profilesMenuItem != null)

@@ -27,12 +27,6 @@ namespace ThreadPilot
             // Set DataContext for the main window
             this.DataContext = this.mainWindowViewModel;
 
-            // Set DataContext for the power plans view
-            this.PowerPlanViewControl.DataContext = this.powerPlanViewModel;
-
-            // Set DataContext for the association view
-            this.AssociationView.DataContext = this.associationViewModel;
-
             // Set DataContext for the log viewer view
             this.LogViewerViewControl.DataContext = this.logViewerViewModel;
 
@@ -591,7 +585,6 @@ namespace ThreadPilot
                 this.systemTrayService.ExitRequested += this.OnExitRequested;
                 this.systemTrayService.MonitoringToggleRequested += this.OnMonitoringToggleRequested;
                 this.systemTrayService.SettingsRequested += this.OnSettingsRequested;
-                this.systemTrayService.PowerPlanChangeRequested += this.OnPowerPlanChangeRequested;
                 this.systemTrayService.ProfileApplicationRequested += this.OnProfileApplicationRequested;
                 this.systemTrayService.PerformanceDashboardRequested += this.OnPerformanceDashboardRequested;
 
@@ -602,10 +595,6 @@ namespace ThreadPilot
 
                 // Initialize system tray context menu with current data
                 await this.UpdateSystemTrayContextMenuAsync();
-
-                this.trayPowerPlanService ??= this.serviceProvider.GetRequiredService<IPowerPlanService>();
-                this.trayPowerPlanService.PowerPlanChanged -= this.OnPowerPlanChangedForTray;
-                this.trayPowerPlanService.PowerPlanChanged += this.OnPowerPlanChangedForTray;
 
                 // Start periodic system tray updates
                 this.StartSystemTrayUpdateTimer();
@@ -730,46 +719,7 @@ namespace ThreadPilot
                     }
                 }
 
-                // 3. Restore default power plan if configured
-                if (this.settingsService.Settings.RestoreDefaultPowerPlanOnExit)
-                {
-                    try
-                    {
-                        var targetDefaultPowerPlanGuid = this.settingsService.Settings.DefaultPowerPlanId;
-
-                        try
-                        {
-                            await this.processPowerPlanAssociationService.LoadConfigurationAsync();
-                            var (associationDefaultPowerPlanGuid, _) = await this.processPowerPlanAssociationService.GetDefaultPowerPlanAsync();
-                            if (!string.IsNullOrWhiteSpace(associationDefaultPowerPlanGuid))
-                            {
-                                targetDefaultPowerPlanGuid = associationDefaultPowerPlanGuid;
-                            }
-                        }
-                        catch (Exception associationEx)
-                        {
-                            this.LogDebug($"Could not read default power plan from association config: {associationEx.Message}");
-                        }
-
-                        if (string.IsNullOrWhiteSpace(targetDefaultPowerPlanGuid))
-                        {
-                            this.LogDebug("No default power plan configured for restore on exit");
-                        }
-                        else
-                        {
-                            this.LogDebug("Restoring default power plan...");
-                            var powerPlanService = this.serviceProvider.GetRequiredService<IPowerPlanService>();
-                            await powerPlanService.SetActivePowerPlanByGuidAsync(targetDefaultPowerPlanGuid);
-                            this.LogDebug("Default power plan restored");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        this.LogDebug($"Error restoring power plan: {ex.Message}");
-                    }
-                }
-
-                // 4. Save settings
+                // 3. Save settings
                 try
                 {
                     this.LogDebug("Saving settings...");
@@ -898,42 +848,6 @@ namespace ThreadPilot
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Failed to open settings: {ex.Message}");
-            }
-        }
-
-        private void OnPowerPlanChangeRequested(object? sender, PowerPlanChangeRequestedEventArgs e)
-        {
-            TaskSafety.FireAndForget(this.OnPowerPlanChangeRequestedAsync(e), ex =>
-            {
-                this.LogDebug($"OnPowerPlanChangeRequested failed: {ex.Message}");
-            });
-        }
-
-        private async Task OnPowerPlanChangeRequestedAsync(PowerPlanChangeRequestedEventArgs e)
-        {
-            try
-            {
-                var powerPlanService = this.serviceProvider.GetRequiredService<IPowerPlanService>();
-                var success = await powerPlanService.SetActivePowerPlanByGuidAsync(e.PowerPlanGuid);
-
-                if (success)
-                {
-                    this.systemTrayService.ShowBalloonTip(
-                        "ThreadPilot",
-                        $"Power plan changed to {e.PowerPlanName}", 2000);
-                }
-                else
-                {
-                    this.systemTrayService.ShowBalloonTip(
-                        "ThreadPilot Error",
-                        $"Failed to change power plan to {e.PowerPlanName}", 3000);
-                }
-            }
-            catch (Exception ex)
-            {
-                this.systemTrayService.ShowBalloonTip(
-                    "ThreadPilot Error",
-                    $"Error changing power plan: {ex.Message}", 3000);
             }
         }
 
@@ -1068,11 +982,6 @@ namespace ThreadPilot
                     await this.notificationService.ShowNotificationAsync("Keyboard Shortcut", "Toggle monitoring shortcut activated");
                     break;
 
-                case ShortcutActions.PowerPlanHighPerformance:
-                    // Switch to high performance power plan - implementation can be added later
-                    await this.notificationService.ShowNotificationAsync("Keyboard Shortcut", "High Performance power plan shortcut activated");
-                    break;
-
                 case ShortcutActions.OpenTweaks:
                     this.ShowWindowFromTray("Tweaks");
                     break;
@@ -1104,14 +1013,6 @@ namespace ThreadPilot
             {
                 this.LogDebug($"Failed to update system tray context menu: {ex.Message}");
             }
-        }
-
-        private void OnPowerPlanChangedForTray(object? sender, PowerPlanChangedEventArgs e)
-        {
-            TaskSafety.FireAndForget(this.UpdateSystemTrayContextMenuAsync(), ex =>
-            {
-                this.LogDebug($"Failed to refresh tray menu after power plan change: {ex.Message}");
-            });
         }
 
         private void StartSystemTrayUpdateTimer()
@@ -1391,7 +1292,6 @@ namespace ThreadPilot
             this.isSystemTrayUpdatesSuspended = true;
             this.systemTrayUpdateTimer?.Stop();
             Interlocked.Exchange(ref this.isSystemTrayUpdateInProgress, 0);
-            this.powerPlanViewModel.PauseAutoRefresh();
         }
 
         private void ResumeForegroundRefreshes()
@@ -1437,9 +1337,7 @@ namespace ThreadPilot
                 return AppActivityState.ForegroundDiagnosticsView;
             }
 
-            return this.PowerPlanViewControl.Visibility == Visibility.Visible
-                ? AppActivityState.ForegroundPowerPlanView
-                : AppActivityState.ForegroundOtherTab;
+            return AppActivityState.ForegroundOtherTab;
         }
 
         private void ApplyAppRefreshPolicy(AppActivityState state)
@@ -1468,15 +1366,6 @@ namespace ThreadPilot
 
             this.processViewModel.SetProcessViewActive(isProcessViewActive);
             this.processViewModel.ApplyRefreshDecision(decision);
-
-            if (decision.PowerPlanUiRefreshEnabled)
-            {
-                this.powerPlanViewModel.ResumeAutoRefresh();
-            }
-            else
-            {
-                this.powerPlanViewModel.PauseAutoRefresh();
-            }
 
             if (decision.PerformanceUiMonitoringEnabled)
             {
@@ -1906,8 +1795,6 @@ namespace ThreadPilot
         {
             this.ProcessManagementTab.Visibility = tag == "Process" ? Visibility.Visible : Visibility.Collapsed;
             this.CoreMasksTab.Visibility = tag == "Masks" ? Visibility.Visible : Visibility.Collapsed;
-            this.PowerPlanViewControl.Visibility = tag == "Power" ? Visibility.Visible : Visibility.Collapsed;
-            this.AssociationView.Visibility = tag == "Rules" ? Visibility.Visible : Visibility.Collapsed;
             this.PerformanceViewControl.Visibility = tag == "Performance" ? Visibility.Visible : Visibility.Collapsed;
             this.LogViewerViewControl.Visibility = tag == "Logs" ? Visibility.Visible : Visibility.Collapsed;
             this.SystemTweaksView.Visibility = tag == "Tweaks" ? Visibility.Visible : Visibility.Collapsed;
@@ -1915,8 +1802,6 @@ namespace ThreadPilot
 
             this.NavProcess.IsActive = tag == "Process";
             this.NavMasks.IsActive = tag == "Masks";
-            this.NavPower.IsActive = tag == "Power";
-            this.NavRules.IsActive = tag == "Rules";
             this.NavPerf.IsActive = tag == "Performance";
             this.NavLogs.IsActive = tag == "Logs";
             this.NavTweaks.IsActive = tag == "Tweaks";
@@ -1938,7 +1823,6 @@ namespace ThreadPilot
             {
                 "Process" => AppActivityState.ForegroundProcessView,
                 "Performance" => AppActivityState.ForegroundDiagnosticsView,
-                "Power" => AppActivityState.ForegroundPowerPlanView,
                 _ => AppActivityState.ForegroundOtherTab,
             };
 
@@ -1956,9 +1840,6 @@ namespace ThreadPilot
             {
                 switch (tag)
                 {
-                    case "Rules":
-                        await this.associationViewModel.InitializeAsync();
-                        break;
                     case "Tweaks":
                         await this.systemTweaksViewModel.LoadAsync();
                         break;
@@ -2090,12 +1971,6 @@ namespace ThreadPilot
                 this.processMonitorManagerService.ServiceStatusChanged -= this.OnProcessMonitorManagerStatusChanged;
                 this.keyboardShortcutService.ShortcutActivated -= this.OnShortcutActivated;
 
-                if (this.trayPowerPlanService != null)
-                {
-                    this.trayPowerPlanService.PowerPlanChanged -= this.OnPowerPlanChangedForTray;
-                    this.trayPowerPlanService = null;
-                }
-
                 this.UnsubscribeSystemTrayEvents();
 
                 this.systemTrayUpdateTimer?.Stop();
@@ -2106,8 +1981,6 @@ namespace ThreadPilot
 
                 this.performanceViewModel?.Dispose();
                 this.settingsViewModel.Dispose();
-                this.powerPlanViewModel.Dispose();
-                this.associationViewModel.Dispose();
                 this.logViewerViewModel.Dispose();
                 this.systemTweaksViewModel.Dispose();
                 this.mainWindowViewModel.Dispose();
@@ -2130,7 +2003,6 @@ namespace ThreadPilot
             this.systemTrayService.ExitRequested -= this.OnExitRequested;
             this.systemTrayService.MonitoringToggleRequested -= this.OnMonitoringToggleRequested;
             this.systemTrayService.SettingsRequested -= this.OnSettingsRequested;
-            this.systemTrayService.PowerPlanChangeRequested -= this.OnPowerPlanChangeRequested;
             this.systemTrayService.ProfileApplicationRequested -= this.OnProfileApplicationRequested;
             this.systemTrayService.PerformanceDashboardRequested -= this.OnPerformanceDashboardRequested;
         }

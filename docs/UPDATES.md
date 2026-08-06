@@ -31,7 +31,6 @@ The following user-owned ThreadPilot data is preserved during update:
 - profiles;
 - CPU masks;
 - rules;
-- imported or custom power plans;
 - logs, subject to the app's normal log retention policy.
 
 Full uninstall remains the path that removes ThreadPilot-owned AppData/settings. Update code must not call uninstall cleanup or remove `%AppData%\ThreadPilot`.

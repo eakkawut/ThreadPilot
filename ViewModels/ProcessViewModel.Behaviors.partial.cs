@@ -78,11 +78,6 @@ namespace ThreadPilot.ViewModels
                 this.SelectedCoreMask = this.coreMaskService.DefaultMask;
                 System.Diagnostics.Debug.WriteLine("ProcessViewModel.InitializeAsync: Core masks initialized");
 
-                // Load power plans
-                System.Diagnostics.Debug.WriteLine("ProcessViewModel.InitializeAsync: About to load power plans");
-                await this.RefreshPowerPlansAsync();
-                System.Diagnostics.Debug.WriteLine("ProcessViewModel.InitializeAsync: Power plans loaded");
-
                 // Load processes automatically only while automation monitoring is enabled.
                 if (this.IsAutomationMonitoringEnabled)
                 {
@@ -113,34 +108,6 @@ namespace ThreadPilot.ViewModels
                 await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
                 {
                     this.SetStatus($"Failed to initialize: {ex.Message}", false);
-                });
-            }
-        }
-
-        private async Task RefreshPowerPlansAsync()
-        {
-            try
-            {
-                var plans = await this.powerPlanService.GetPowerPlansAsync();
-                var activePlan = plans.FirstOrDefault(plan => plan.IsActive);
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                {
-                    this.PowerPlans.Clear();
-                    foreach (var plan in plans)
-                    {
-                        plan.IsActive = plan.Guid == activePlan?.Guid;
-                        this.PowerPlans.Add(plan);
-                    }
-
-                    this.SelectedPowerPlan = this.PowerPlans.FirstOrDefault(p => p.Guid == activePlan?.Guid);
-                });
-            }
-            catch (Exception ex)
-            {
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                {
-                    this.SetStatus($"Failed to load power plans: {ex.Message}", false);
                 });
             }
         }
@@ -225,9 +192,6 @@ namespace ThreadPilot.ViewModels
                     // Keep this second update for refreshed process fields and the latest operation message.
                     this.UpdateSelectedProcessSummary(value);
                 }
-
-                // Load current power plan association if available
-                await this.LoadProcessPowerPlanAssociation(value);
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("terminated") || ex.Message.Contains("exited") || ex.Message.Contains("no longer exists"))
             {
@@ -269,7 +233,7 @@ namespace ThreadPilot.ViewModels
                 // Marshal UI operations to the UI thread to prevent cross-thread access exceptions
                 await System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
                 {
-                    await this.QuickApplyAffinityAndPowerPlanCommand.ExecuteAsync(null);
+                    await this.QuickApplyAffinityCommand.ExecuteAsync(null);
                     this.systemTrayService.ShowBalloonTip(
                         "ThreadPilot",
                         $"Pending settings applied to {this.SelectedProcess?.Name ?? "selected process"}", 2000);
@@ -1191,7 +1155,7 @@ namespace ThreadPilot.ViewModels
 
 
         [RelayCommand]
-        private async Task QuickApplyAffinityAndPowerPlan()
+        private async Task QuickApplyAffinity()
         {
             var selectedProcess = this.SelectedProcess;
             if (selectedProcess == null)
@@ -1235,12 +1199,6 @@ namespace ThreadPilot.ViewModels
                     this.HasPendingAffinityEdits = false;
                     this.UpdateAffinityDisplayState();
                     affinityAppliedWithCpuSets = result.UsedCpuSets;
-                }
-
-                // Apply power plan if selected
-                if (this.SelectedPowerPlan != null)
-                {
-                    await this.powerPlanService.SetActivePowerPlan(this.SelectedPowerPlan);
                 }
 
                 await this.processService.RefreshProcessInfo(selectedProcess);
@@ -1291,60 +1249,6 @@ namespace ThreadPilot.ViewModels
                 {
                     this.SetStatus($"Error refreshing topology: {ex.Message}", false);
                 });
-            }
-        }
-
-        [RelayCommand]
-        private async Task SetPowerPlan()
-        {
-            if (this.SelectedPowerPlan == null)
-            {
-                return;
-            }
-
-            try
-            {
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                {
-                    this.SetStatus($"Setting power plan to {this.SelectedPowerPlan.Name}...");
-                });
-
-                var success = await this.powerPlanService.SetActivePowerPlan(this.SelectedPowerPlan);
-
-                await this.RefreshPowerPlansAsync();
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                {
-                    var activePlan = this.PowerPlans.FirstOrDefault(p => p.IsActive);
-                    if (success && activePlan?.Guid == this.SelectedPowerPlan.Guid)
-                    {
-                        this.SetStatus($"Power plan set successfully to {this.SelectedPowerPlan.Name}", false);
-                    }
-                    else
-                    {
-                        this.SetStatus($"Power plan change attempted - current plan: {activePlan?.Name ?? "Unknown"}", false);
-                    }
-                });
-            }
-            catch (Exception ex)
-            {
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                {
-                    this.SetStatus($"Error setting power plan: {ex.Message}", false);
-                });
-
-                try
-                {
-                    await this.RefreshPowerPlansAsync();
-                }
-                catch
-                {
-                    // ignored
-                }
-            }
-            finally
-            {
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(this.ClearStatus);
             }
         }
 
@@ -2190,18 +2094,6 @@ namespace ThreadPilot.ViewModels
             }
         }
 
-        private async Task LoadProcessPowerPlanAssociation(ProcessModel process)
-        {
-            try
-            {
-                await this.RefreshPowerPlansAsync();
-            }
-            catch (Exception ex)
-            {
-                this.Logger.LogWarning(ex, "Failed to load power plan association for process {ProcessName}", process.Name);
-            }
-        }
-
         private void ClearProcessSelection()
         {
             // Clear CPU core selections
@@ -2212,19 +2104,6 @@ namespace ThreadPilot.ViewModels
 
             this.HasPendingAffinityEdits = false;
             this.UpdateAffinityDisplayState();
-
-            // Reset power plan to current system default
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await this.RefreshPowerPlansAsync();
-                }
-                catch (Exception ex)
-                {
-                    this.Logger.LogWarning(ex, "Failed to reset power plan selection");
-                }
-            });
 
             // Notify UI of changes
             System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
@@ -2358,107 +2237,6 @@ namespace ThreadPilot.ViewModels
         private void OpenRulesTab()
         {
             this.OpenRulesRequested?.Invoke(this, EventArgs.Empty);
-        }
-
-        [RelayCommand]
-        private async Task SaveCurrentAsAssociation()
-        {
-            if (this.SelectedProcess == null)
-            {
-                await this.notificationService.ShowNotificationAsync(
-                    "No Process Selected",
-                    "Please select a process to save as an association", NotificationType.Warning);
-                return;
-            }
-
-            try
-            {
-                this.SetStatus($"Saving rule for {this.SelectedProcess.Name}...");
-
-                // Get current power plan
-                var currentPowerPlan = await this.powerPlanService.GetActivePowerPlan();
-
-                // Create new association
-                var association = new ProcessPowerPlanAssociation
-                {
-                    ExecutableName = this.SelectedProcess.Name,
-                    ExecutablePath = this.SelectedProcess.ExecutablePath ?? string.Empty,
-                    PowerPlanGuid = currentPowerPlan?.Guid ?? string.Empty,
-                    PowerPlanName = currentPowerPlan?.Name ?? "Unknown",
-                    CoreMaskId = this.SelectedCoreMask?.Id,
-                    CoreMaskName = this.SelectedCoreMask?.Name,
-                    ProcessPriority = this.SelectedProcess.Priority.ToString(),
-                    MatchByPath = !string.IsNullOrEmpty(this.SelectedProcess.ExecutablePath),
-                    Priority = 0,
-                    Description = $"Saved from Process Management on {DateTime.Now:g}",
-                    IsEnabled = true,
-                };
-
-                // Try to add the association
-                var success = await this.associationService.AddAssociationAsync(association);
-
-                if (success)
-                {
-                    this.SetStatus($"Rule created for {this.SelectedProcess.Name} and ready for auto-apply.", false);
-                    await this.notificationService.ShowNotificationAsync(
-                        "Rule Saved",
-                        $"Settings for {this.SelectedProcess.Name} saved successfully", NotificationType.Success);
-
-                    await this.LogUserActionAsync(
-                        "SaveAssociation",
-                        $"Saved association for process {this.SelectedProcess.Name}",
-                        $"PID: {this.SelectedProcess.ProcessId}, PowerPlan: {currentPowerPlan?.Name}, " +
-                        $"CoreMask: {this.SelectedCoreMask?.Name ?? "None"}, Priority: {this.SelectedProcess.Priority}");
-                }
-                else
-                {
-                    var existingAssociation = await this.associationService.FindAssociationByExecutableAsync(this.SelectedProcess.Name);
-                    if (existingAssociation != null)
-                    {
-                        existingAssociation.ExecutablePath = association.ExecutablePath;
-                        existingAssociation.PowerPlanGuid = association.PowerPlanGuid;
-                        existingAssociation.PowerPlanName = association.PowerPlanName;
-                        existingAssociation.CoreMaskId = association.CoreMaskId;
-                        existingAssociation.CoreMaskName = association.CoreMaskName;
-                        existingAssociation.ProcessPriority = association.ProcessPriority;
-                        existingAssociation.MatchByPath = association.MatchByPath;
-                        existingAssociation.Description = association.Description;
-                        existingAssociation.IsEnabled = true;
-                        existingAssociation.UpdatedAt = DateTime.UtcNow;
-
-                        var updated = await this.associationService.UpdateAssociationAsync(existingAssociation);
-                        if (updated)
-                        {
-                            this.SetStatus($"Existing rule updated for {this.SelectedProcess.Name}.", false);
-                            await this.notificationService.ShowNotificationAsync(
-                                "Rule Updated",
-                                $"Existing rule for {this.SelectedProcess.Name} was updated", NotificationType.Information);
-                        }
-                        else
-                        {
-                            this.SetStatus($"Failed to update existing rule for {this.SelectedProcess.Name}", false);
-                            await this.notificationService.ShowNotificationAsync(
-                                "Rule Update Failed",
-                                $"Could not update existing rule for {this.SelectedProcess.Name}", NotificationType.Warning);
-                        }
-                    }
-                    else
-                    {
-                        this.SetStatus($"Rule already exists for {this.SelectedProcess.Name}", false);
-                        await this.notificationService.ShowNotificationAsync(
-                            "Rule Exists",
-                            $"A rule for {this.SelectedProcess.Name} already exists", NotificationType.Warning);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                this.Logger.LogError(ex, "Error saving association for process {ProcessName}", this.SelectedProcess.Name);
-                this.SetStatus($"Error saving rule: {ex.Message}", false);
-                await this.notificationService.ShowNotificationAsync(
-                    "Error",
-                    $"Failed to save rule: {ex.Message}", NotificationType.Error);
-            }
         }
 
         protected override void OnDispose()

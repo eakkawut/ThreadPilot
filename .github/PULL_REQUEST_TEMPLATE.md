@@ -17,7 +17,7 @@ Describe what changed and why.
 - [ ] Verified no secrets/credentials introduced
 
 ## Security and Risk Notes
-List any impact on elevation, process control, power plan operations, or persisted configuration.
+List any impact on elevation, process control, or persisted configuration.
 
 ## Checklist
 - [ ] Updated docs where relevant

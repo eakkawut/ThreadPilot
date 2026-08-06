@@ -10,7 +10,6 @@ namespace ThreadPilot.Services
         System,
         Process,
         Performance,
-        PowerPlan,
         Error,
         Warning,
         Information,

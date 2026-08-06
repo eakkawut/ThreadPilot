@@ -23,11 +23,9 @@ namespace ThreadPilot.ViewModels
         private readonly ProcessFilterService processFilterService;
         private readonly IVirtualizedProcessService virtualizedProcessService;
         private readonly ICpuTopologyService cpuTopologyService;
-        private readonly IPowerPlanService powerPlanService;
         private readonly INotificationService notificationService;
         private readonly ISystemTrayService systemTrayService;
         private readonly ICoreMaskService coreMaskService;
-        private readonly IProcessPowerPlanAssociationService associationService;
         private readonly IGameModeService gameModeService;
         private readonly IAffinityApplyService affinityApplyService;
         private readonly IProcessAffinityApplyCoordinator processAffinityApplyCoordinator;
@@ -104,12 +102,6 @@ namespace ThreadPilot.ViewModels
         [ObservableProperty]
         private bool areAdvancedFeaturesAvailable = false;
 
-        [ObservableProperty]
-        private PowerPlanModel? selectedPowerPlan;
-
-        [ObservableProperty]
-        private ObservableCollection<PowerPlanModel> powerPlans = new();
-
         // Note: EnableHyperThreading property removed - now using read-only status indicator
 
         [ObservableProperty]
@@ -170,11 +162,9 @@ namespace ThreadPilot.ViewModels
             ProcessFilterService processFilterService,
             IVirtualizedProcessService virtualizedProcessService,
             ICpuTopologyService cpuTopologyService,
-            IPowerPlanService powerPlanService,
             INotificationService notificationService,
             ISystemTrayService systemTrayService,
             ICoreMaskService coreMaskService,
-            IProcessPowerPlanAssociationService associationService,
             IGameModeService gameModeService,
             IAffinityApplyService? affinityApplyService = null,
             IProcessAffinityApplyCoordinator? processAffinityApplyCoordinator = null,
@@ -196,11 +186,9 @@ namespace ThreadPilot.ViewModels
             this.processFilterService = processFilterService ?? throw new ArgumentNullException(nameof(processFilterService));
             this.virtualizedProcessService = virtualizedProcessService ?? throw new ArgumentNullException(nameof(virtualizedProcessService));
             this.cpuTopologyService = cpuTopologyService ?? throw new ArgumentNullException(nameof(cpuTopologyService));
-            this.powerPlanService = powerPlanService ?? throw new ArgumentNullException(nameof(powerPlanService));
             this.notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             this.systemTrayService = systemTrayService ?? throw new ArgumentNullException(nameof(systemTrayService));
             this.coreMaskService = coreMaskService ?? throw new ArgumentNullException(nameof(coreMaskService));
-            this.associationService = associationService ?? throw new ArgumentNullException(nameof(associationService));
             this.gameModeService = gameModeService ?? throw new ArgumentNullException(nameof(gameModeService));
             this.affinityApplyService = affinityApplyService ?? new AffinityApplyService(
                 this.processService,

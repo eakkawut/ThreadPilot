@@ -5,7 +5,6 @@ namespace ThreadPilot.Services
         UnknownInternal,
         PersistentRuleInitialApply,
         PersistentRuleRetry,
-        PowerPlanAssociation,
         ProcessProfileLoad,
         ManualUiAction,
         CleanupOrRestore,

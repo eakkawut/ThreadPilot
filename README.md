@@ -2,7 +2,7 @@
 
 # ThreadPilot ✈️
 
-**A free and open-source Windows process control center for deterministic CPU, priority, memory, and power-plan workflows.**
+**A free and open-source Windows process control center for deterministic CPU, priority, and memory workflows.**
 
 [![Build](https://github.com/PrimeBuild-pc/ThreadPilot/actions/workflows/ci-devsecops.yml/badge.svg)](https://github.com/PrimeBuild-pc/ThreadPilot/actions/workflows/ci-devsecops.yml)
 [![codecov](https://codecov.io/gh/PrimeBuild-pc/ThreadPilot/branch/main/graph/badge.svg)](https://codecov.io/gh/PrimeBuild-pc/ThreadPilot)
@@ -25,7 +25,7 @@
 
 ## What is ThreadPilot?
 
-ThreadPilot is a modern Windows process control center for users who want predictable control over process behavior, CPU affinity, CPU Sets, priority, memory priority, power plans, and saved process rules.
+ThreadPilot is a modern Windows process control center for users who want predictable control over process behavior, CPU affinity, CPU Sets, priority, memory priority, and saved process rules.
 
 It is designed as an open-source alternative for power users who need Process Lasso-style capabilities, automation support, system tray controls, and a Windows 11-first experience. ThreadPilot is not a performance overlay: its primary job is applying explicit process controls safely and making the result visible.
 
@@ -41,7 +41,6 @@ It is designed as an open-source alternative for power users who need Process La
 - Process memory priority support.
 - Persistent process rules with explicit Apply now and Save as rule flows.
 - Apply saved rules automatically when matching processes start while ThreadPilot is running.
-- Rule-based automation for power plan switching when selected processes start or stop.
 - Optional Diagnostics view, hidden by default, plus tray controls and dashboard views.
 - Administrator-aware Windows desktop workflow.
 - CI-backed build validation and package-manager distribution.
@@ -125,8 +124,6 @@ Useful startup arguments:
 --test
 --smoke-test
 ```
-
-In `Power Plans > Custom Power Plans`, use `Add .pow File` to import custom power plans directly from the app.
 
 ## 🧱 Build from Source
 

@@ -17,8 +17,6 @@ namespace ThreadPilot.Services
 
         Task InitializeAsync();
 
-        Task LogPowerPlanChangeAsync(string fromPlan, string toPlan, string reason, string? processName = null);
-
         Task LogProcessMonitoringEventAsync(string eventType, string processName, int processId, string details);
 
         Task LogUserActionAsync(string action, string details, string? context = null);

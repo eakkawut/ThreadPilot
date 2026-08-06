@@ -83,12 +83,7 @@
                             
                             <TextBlock Text="{DynamicResource SettingsView_NotificationTypes}" FontWeight="SemiBold" Margin="0,5"/>
                             
-                            <CheckBox Content="{DynamicResource SettingsView_NotifyPowerPlan}" 
-                                      IsChecked="{Binding Settings.EnablePowerPlanChangeNotifications}"
-                                      IsEnabled="{Binding Settings.EnableNotifications}"
-                                      Margin="20,5,0,5"/>
-                            
-                            <CheckBox Content="{DynamicResource SettingsView_NotifyProcess}" 
+                            <CheckBox Content="{DynamicResource SettingsView_NotifyProcess}"
                                       IsChecked="{Binding Settings.EnableProcessMonitoringNotifications}"
                                       IsEnabled="{Binding Settings.EnableNotifications}"
                                       Margin="20,0,0,5"/>

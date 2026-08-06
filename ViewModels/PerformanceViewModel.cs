@@ -17,8 +17,8 @@ namespace ThreadPilot.ViewModels
     {
         private readonly IPerformanceMonitoringService performanceService;
         private readonly IProcessService processService;
-        private readonly IProcessPowerPlanAssociationService associationService;
-        private readonly IPowerPlanService powerPlanService;
+        private readonly IPersistentProcessRuleStore persistentRuleStore;
+        private readonly IProcessRuleCreationService processRuleCreationService;
         private readonly IProcessMonitorManagerService processMonitorManagerService;
         private readonly ISystemTweaksService systemTweaksService;
         private readonly ILogger<PerformanceViewModel> logger;
@@ -73,9 +73,6 @@ namespace ThreadPilot.ViewModels
 
         [ObservableProperty]
         private string processCountText = "0";
-
-        [ObservableProperty]
-        private string currentGlobalPowerPlanText = "Unknown";
 
         [ObservableProperty]
         private string monitoringStateText = "Stopped";
@@ -157,8 +154,8 @@ namespace ThreadPilot.ViewModels
         public PerformanceViewModel(
             IPerformanceMonitoringService performanceService,
             IProcessService processService,
-            IProcessPowerPlanAssociationService associationService,
-            IPowerPlanService powerPlanService,
+            IPersistentProcessRuleStore persistentRuleStore,
+            IProcessRuleCreationService processRuleCreationService,
             IProcessMonitorManagerService processMonitorManagerService,
             ISystemTweaksService systemTweaksService,
             ILogger<PerformanceViewModel> logger,
@@ -168,15 +165,13 @@ namespace ThreadPilot.ViewModels
         {
             this.performanceService = performanceService;
             this.processService = processService;
-            this.associationService = associationService;
-            this.powerPlanService = powerPlanService;
+            this.persistentRuleStore = persistentRuleStore;
+            this.processRuleCreationService = processRuleCreationService;
             this.processMonitorManagerService = processMonitorManagerService;
             this.systemTweaksService = systemTweaksService;
             this.logger = logger;
 
             this.performanceService.MetricsUpdated += this.OnMetricsUpdated;
-            this.processMonitorManagerService.ProcessPowerPlanChanged += this.OnProcessPowerPlanChanged;
-            this.powerPlanService.PowerPlanChanged += this.OnPowerPlanChanged;
             this.systemTweaksService.TweakStatusChanged += this.OnTweakStatusChanged;
         }
 
@@ -329,7 +324,6 @@ namespace ThreadPilot.ViewModels
                 this.SetStatus("Refreshing performance snapshot...");
 
                 var metrics = await this.performanceService.GetSystemMetricsAsync();
-                await this.RefreshGlobalPowerPlanAsync();
                 await this.LoadTopProcessesAsync();
                 this.UpdateMetrics(metrics);
 
@@ -409,65 +403,25 @@ namespace ThreadPilot.ViewModels
                     return;
                 }
 
-                var activePlan = await this.powerPlanService.GetActivePowerPlan();
-                if (activePlan == null)
+                var executableName = NormalizeExecutableName(targetProcess.Name);
+                var result = await this.processRuleCreationService.SaveCurrentSettingsAsRuleAsync(
+                    targetProcess,
+                    currentCoreSelection: null,
+                    currentMemoryPriority: null);
+
+                if (!result.Success)
                 {
-                    this.SetStatus("Could not resolve active global power plan", false);
+                    this.SetStatus(result.UserMessage, false);
+                    await this.LogUserActionAsync("PersistentRuleSaveFailed", result.UserMessage);
                     return;
                 }
 
-                var executableName = NormalizeExecutableName(targetProcess.Name);
-                var existing = await this.associationService.FindAssociationByExecutableAsync(executableName);
-
-                if (existing == null)
-                {
-                    var association = new ProcessPowerPlanAssociation
-                    {
-                        ExecutableName = executableName,
-                        ExecutablePath = targetProcess.ExecutablePath ?? string.Empty,
-                        PowerPlanGuid = activePlan.Guid,
-                        PowerPlanName = activePlan.Name,
-                        ProcessPriority = targetProcess.Priority.ToString(),
-                        MatchByPath = !string.IsNullOrWhiteSpace(targetProcess.ExecutablePath),
-                        Priority = 0,
-                        Description = $"Created from Performance hotspot on {DateTime.Now:g}",
-                        IsEnabled = true,
-                        UpdatedAt = DateTime.UtcNow,
-                    };
-
-                    var added = await this.associationService.AddAssociationAsync(association);
-                    if (!added)
-                    {
-                        this.SetStatus("A rule already exists and could not be created", false);
-                        return;
-                    }
-
-                    this.AddTimelineEvent("Rule", $"Rule created for {executableName} from hotspot panel.", "Success");
-                    this.SetStatus($"Rule created for {executableName} and ready for automation.", false);
-                    await this.LogUserActionAsync("PersistentRuleSaved", $"Rule created for {executableName} from hotspot panel");
-                }
-                else
-                {
-                    existing.ExecutablePath = targetProcess.ExecutablePath ?? existing.ExecutablePath;
-                    existing.PowerPlanGuid = activePlan.Guid;
-                    existing.PowerPlanName = activePlan.Name;
-                    existing.ProcessPriority = targetProcess.Priority.ToString();
-                    existing.IsEnabled = true;
-                    existing.MatchByPath = !string.IsNullOrWhiteSpace(existing.ExecutablePath);
-                    existing.Description = $"Updated from Performance hotspot on {DateTime.Now:g}";
-                    existing.UpdatedAt = DateTime.UtcNow;
-
-                    var updated = await this.associationService.UpdateAssociationAsync(existing);
-                    if (!updated)
-                    {
-                        this.SetStatus("Failed to update existing rule from hotspot", false);
-                        return;
-                    }
-
-                    this.AddTimelineEvent("Rule", $"Rule updated for {executableName} from hotspot panel.", "Success");
-                    this.SetStatus($"Rule updated for {executableName} from hotspot panel.", false);
-                    await this.LogUserActionAsync("PersistentRuleUpdated", $"Rule updated for {executableName} from hotspot panel");
-                }
+                var action = result.Created ? "created" : "updated";
+                this.AddTimelineEvent("Rule", $"Rule {action} for {executableName} from hotspot panel.", "Success");
+                this.SetStatus(result.UserMessage, false);
+                await this.LogUserActionAsync(
+                    result.Created ? "PersistentRuleSaved" : "PersistentRuleUpdated",
+                    $"Rule {action} for {executableName} from hotspot panel");
 
                 await this.RefreshSelectedProcessRuleImpactAsync();
                 await this.LoadTopProcessesAsync();
@@ -570,7 +524,11 @@ namespace ThreadPilot.ViewModels
                 }
 
                 var executableName = NormalizeExecutableName(this.SelectedHotspotProcess.ProcessName);
-                var association = await this.associationService.FindAssociationByExecutableAsync(executableName);
+                var rule = (await this.persistentRuleStore.LoadAsync())
+                    .FirstOrDefault(candidate => string.Equals(
+                        NormalizeExecutableName(candidate.ProcessName ?? string.Empty),
+                        executableName,
+                        StringComparison.OrdinalIgnoreCase));
 
                 this.SelectedProcessName = this.SelectedHotspotProcess.ProcessName;
                 this.SelectedProcessExecutable = string.IsNullOrWhiteSpace(this.SelectedHotspotProcess.ExecutablePath)
@@ -579,15 +537,15 @@ namespace ThreadPilot.ViewModels
                 this.SelectedProcessCpuText = $"{this.SelectedHotspotProcess.CpuUsage:F1}% CPU";
                 this.SelectedProcessMemoryText = FormatBytes(this.SelectedHotspotProcess.MemoryUsage);
 
-                if (association == null)
+                if (rule == null)
                 {
                     this.SelectedProcessRuleStatus = "No linked rule";
                     this.SelectedProcessRuleSummary = "No automation rule matches this executable yet.";
                 }
                 else
                 {
-                    this.SelectedProcessRuleStatus = association.IsEnabled ? "Linked rule is active" : "Linked rule is disabled";
-                    this.SelectedProcessRuleSummary = BuildRuleSummary(association);
+                    this.SelectedProcessRuleStatus = rule.IsEnabled ? "Linked rule is active" : "Linked rule is disabled";
+                    this.SelectedProcessRuleSummary = BuildRuleSummary(rule);
                 }
 
                 if (this.lastRuleApplyByExecutable.TryGetValue(executableName, out var appliedAt))
@@ -630,9 +588,9 @@ namespace ThreadPilot.ViewModels
                         .Select(g => g.OrderByDescending(x => x.CpuUsage).First())
                         .ToList();
 
-                    var associations = await this.associationService.GetAssociationsAsync();
-                    var associationSet = associations
-                        .Select(a => NormalizeExecutableName(a.ExecutableName))
+                    var rules = await this.persistentRuleStore.LoadAsync();
+                    var ruleBackedExecutables = rules
+                        .Select(rule => NormalizeExecutableName(rule.ProcessName ?? string.Empty))
                         .Where(name => !string.IsNullOrWhiteSpace(name))
                         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -645,7 +603,7 @@ namespace ThreadPilot.ViewModels
 
                     if (this.ShowOnlyRuleBackedHotspots)
                     {
-                        filtered = filtered.Where(p => associationSet.Contains(NormalizeExecutableName(p.ProcessName)));
+                        filtered = filtered.Where(p => ruleBackedExecutables.Contains(NormalizeExecutableName(p.ProcessName)));
                     }
 
                     if (this.ShowOnlyActionableHotspots)
@@ -697,20 +655,6 @@ namespace ThreadPilot.ViewModels
             finally
             {
                 this.topProcessRefreshGate.Release();
-            }
-        }
-
-        private async Task RefreshGlobalPowerPlanAsync()
-        {
-            try
-            {
-                var activePlan = await this.powerPlanService.GetActivePowerPlan();
-                this.CurrentGlobalPowerPlanText = activePlan?.Name ?? "Unknown";
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogWarning(ex, "Failed to refresh global power plan text");
-                this.CurrentGlobalPowerPlanText = "Unknown";
             }
         }
 
@@ -771,31 +715,6 @@ namespace ThreadPilot.ViewModels
             }
         }
 
-        private void OnProcessPowerPlanChanged(object? sender, ProcessPowerPlanChangeEventArgs e)
-        {
-            try
-            {
-                var executable = NormalizeExecutableName(e.Process.Name);
-                this.lastRuleApplyByExecutable[executable] = e.Timestamp;
-
-                var detail = $"{e.Action}: {e.Process.Name} -> {e.NewPowerPlan?.Name ?? "Unknown"}";
-                this.AddTimelineEvent("Rule Applied", detail, "Success");
-
-                _ = this.RefreshSelectedProcessRuleImpactAsync();
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogWarning(ex, "Failed handling process power plan change event");
-            }
-        }
-
-        private void OnPowerPlanChanged(object? sender, PowerPlanChangedEventArgs e)
-        {
-            var detail = $"Global plan changed to {e.NewPowerPlan?.Name ?? "Unknown"}";
-            this.AddTimelineEvent("Power Plan", detail, "Info");
-            this.CurrentGlobalPowerPlanText = e.NewPowerPlan?.Name ?? "Unknown";
-        }
-
         private void OnTweakStatusChanged(object? sender, TweakStatusChangedEventArgs e)
         {
             var state = e.Status.IsEnabled ? "enabled" : "disabled";
@@ -847,26 +766,26 @@ namespace ThreadPilot.ViewModels
             this.LastTimelineEventText = $"{latest.Timestamp:HH:mm:ss} - {latest.Category}";
         }
 
-        private static string BuildRuleSummary(ProcessPowerPlanAssociation association)
+        private static string BuildRuleSummary(PersistentProcessRule rule)
         {
             var parts = new List<string>();
-            if (!string.IsNullOrWhiteSpace(association.PowerPlanName))
+            if (rule.ApplyAffinityOnStart)
             {
-                parts.Add($"Plan: {association.PowerPlanName}");
+                parts.Add("Affinity on start");
             }
 
-            if (!string.IsNullOrWhiteSpace(association.CoreMaskName))
+            if (rule.ApplyPriorityOnStart && rule.Priority.HasValue)
             {
-                parts.Add($"Mask: {association.CoreMaskName}");
+                parts.Add($"Priority: {rule.Priority.Value}");
             }
 
-            if (!string.IsNullOrWhiteSpace(association.ProcessPriority))
+            if (rule.ApplyMemoryPriorityOnStart && rule.MemoryPriority.HasValue)
             {
-                parts.Add($"Priority: {association.ProcessPriority}");
+                parts.Add($"Memory priority: {rule.MemoryPriority.Value}");
             }
 
             return parts.Count == 0
-                ? "Rule exists but has no advanced affinity/priority settings."
+                ? "Rule exists but has no affinity or priority actions."
                 : string.Join(" | ", parts);
         }
 
@@ -902,8 +821,6 @@ namespace ThreadPilot.ViewModels
         protected override void OnDispose()
         {
             this.performanceService.MetricsUpdated -= this.OnMetricsUpdated;
-            this.processMonitorManagerService.ProcessPowerPlanChanged -= this.OnProcessPowerPlanChanged;
-            this.powerPlanService.PowerPlanChanged -= this.OnPowerPlanChanged;
             this.systemTweaksService.TweakStatusChanged -= this.OnTweakStatusChanged;
 
             this.topProcessRefreshGate.Dispose();

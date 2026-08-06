@@ -24,4 +24,4 @@ body:
     id: impact
     attributes:
       label: Impact Areas
-      description: Process management, affinity, power plans, UI, performance, etc.
+      description: Process management, affinity, priority, rules, UI, performance, etc.

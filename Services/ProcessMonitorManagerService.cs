@@ -3,7 +3,6 @@ namespace ThreadPilot.Services
     using System;
     using System.Collections.Concurrent;
     using System.Collections.Generic;
-    using System.Diagnostics;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -13,31 +12,21 @@ namespace ThreadPilot.Services
     public class ProcessMonitorManagerService : IProcessMonitorManagerService
     {
         private readonly IProcessMonitorService processMonitorService;
-        private readonly IProcessPowerPlanAssociationService associationService;
-        private readonly IPowerPlanService powerPlanService;
         private readonly INotificationService notificationService;
         private readonly IApplicationSettingsService settingsService;
         private readonly IProcessService processService;
         private readonly ICoreMaskService coreMaskService;
-        private readonly IAffinityApplyService affinityApplyService;
         private readonly IPersistentRuleAutoApplyService persistentRuleAutoApplyService;
-        private readonly PowerPlanTransitionGate powerPlanTransitionGate;
         private readonly ILogger<ProcessMonitorManagerService> logger;
         private readonly IEnhancedLoggingService enhancedLogger;
         private readonly object lockObject = new();
 
-        private readonly ConcurrentDictionary<int, ProcessModel> runningAssociatedProcesses = new();
-        private readonly System.Threading.Timer delayTimer;
-        private readonly SemaphoreSlim powerPlanChangeSemaphore = new(1, 1);
+        private readonly ConcurrentDictionary<int, byte> ruleAppliedProcesses = new();
         private readonly SemaphoreSlim stateMutationSemaphore = new(1, 1);
 
         private bool isRunning;
         private string status = "Stopped";
         private bool disposed;
-        private ProcessMonitorConfiguration? configuration;
-        private int pendingPowerPlanReevaluation;
-
-        public event EventHandler<ProcessPowerPlanChangeEventArgs>? ProcessPowerPlanChanged;
 
         public event EventHandler<ServiceStatusEventArgs>? ServiceStatusChanged;
 
@@ -45,43 +34,28 @@ namespace ThreadPilot.Services
 
         public string Status => this.status;
 
-        public IEnumerable<ProcessModel> RunningAssociatedProcesses => this.runningAssociatedProcesses.Values.ToList();
-
         public ProcessMonitorManagerService(
             IProcessMonitorService processMonitorService,
-            IProcessPowerPlanAssociationService associationService,
-            IPowerPlanService powerPlanService,
             INotificationService notificationService,
             IApplicationSettingsService settingsService,
             IProcessService processService,
             ICoreMaskService coreMaskService,
-            IAffinityApplyService affinityApplyService,
             IPersistentRuleAutoApplyService persistentRuleAutoApplyService,
-            PowerPlanTransitionGate powerPlanTransitionGate,
             ILogger<ProcessMonitorManagerService> logger,
             IEnhancedLoggingService enhancedLogger)
         {
             this.processMonitorService = processMonitorService ?? throw new ArgumentNullException(nameof(processMonitorService));
-            this.associationService = associationService ?? throw new ArgumentNullException(nameof(associationService));
-            this.powerPlanService = powerPlanService ?? throw new ArgumentNullException(nameof(powerPlanService));
             this.notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
             this.processService = processService ?? throw new ArgumentNullException(nameof(processService));
             this.coreMaskService = coreMaskService ?? throw new ArgumentNullException(nameof(coreMaskService));
-            this.affinityApplyService = affinityApplyService ?? throw new ArgumentNullException(nameof(affinityApplyService));
             this.persistentRuleAutoApplyService = persistentRuleAutoApplyService ?? throw new ArgumentNullException(nameof(persistentRuleAutoApplyService));
-            this.powerPlanTransitionGate = powerPlanTransitionGate ?? throw new ArgumentNullException(nameof(powerPlanTransitionGate));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             this.enhancedLogger = enhancedLogger ?? throw new ArgumentNullException(nameof(enhancedLogger));
 
-            // Initialize delay timer (used for delayed power plan changes)
-            this.delayTimer = new System.Threading.Timer(this.DelayedPowerPlanChangeCallback, null, Timeout.Infinite, Timeout.Infinite);
-
-            // Subscribe to events
             this.processMonitorService.ProcessStarted += this.OnProcessStarted;
             this.processMonitorService.ProcessStopped += this.OnProcessStopped;
             this.processMonitorService.MonitoringStatusChanged += this.OnMonitoringStatusChanged;
-            this.associationService.ConfigurationChanged += this.OnConfigurationChanged;
         }
 
         public async Task StartAsync()
@@ -105,22 +79,8 @@ namespace ThreadPilot.Services
                     "Process Monitor Manager Service starting");
                 this.SetStatus(true, "Starting...");
 
-                // Load configuration
-                await this.associationService.LoadConfigurationAsync();
-                this.configuration = this.associationService.Configuration;
-                this.logger.LogInformation(
-                    "Configuration loaded with {AssociationCount} associations",
-                    this.configuration.Associations.Count);
-
-                await this.enhancedLogger.LogSystemEventAsync(
-                    LogEventTypes.System.ConfigurationLoaded,
-                    $"Process monitoring configuration loaded with {this.configuration.Associations.Count} associations");
-
-                // Start process monitoring
                 await this.processMonitorService.StartMonitoringAsync();
                 this.logger.LogInformation("Process monitoring started");
-
-                Interlocked.Exchange(ref this.pendingPowerPlanReevaluation, 0);
 
                 await this.enhancedLogger.LogProcessMonitoringEventAsync(
                     LogEventTypes.ProcessMonitoring.MonitoringStarted,
@@ -149,7 +109,6 @@ namespace ThreadPilot.Services
                 this.stateMutationSemaphore.Release();
             }
 
-            // Evaluate current processes after startup lock is released
             await this.EvaluateCurrentProcessesAsync();
         }
 
@@ -165,27 +124,18 @@ namespace ThreadPilot.Services
 
                 this.SetStatus(false, "Stopping...");
 
-                // Mark as stopped early to prevent new event handling while shutting down
                 this.isRunning = false;
-                Interlocked.Exchange(ref this.pendingPowerPlanReevaluation, 0);
 
-                // Stop process monitoring
                 await this.processMonitorService.StopMonitoringAsync();
 
-                // Clear running processes
-                foreach (var processId in this.runningAssociatedProcesses.Keys)
+                foreach (var processId in this.ruleAppliedProcesses.Keys)
                 {
                     this.coreMaskService.UnregisterMaskApplication(processId);
                     this.processService.UntrackProcess(processId);
                     this.persistentRuleAutoApplyService.MarkProcessExited(processId);
                 }
-                this.runningAssociatedProcesses.Clear();
 
-                // Restore default power plan if configured
-                if (this.configuration?.DefaultPowerPlanGuid != null)
-                {
-                    await this.ForceDefaultPowerPlanAsync();
-                }
+                this.ruleAppliedProcesses.Clear();
 
                 this.SetStatus(false, "Stopped");
             }
@@ -218,7 +168,7 @@ namespace ThreadPilot.Services
 
         public async Task EvaluateCurrentProcessesAsync()
         {
-            if (!this.isRunning || this.configuration == null)
+            if (!this.isRunning)
             {
                 return;
             }
@@ -227,33 +177,18 @@ namespace ThreadPilot.Services
             {
                 var currentProcesses = (await this.processMonitorService.GetRunningProcessesAsync()).ToList();
                 await this.ApplyPersistentRulesForDiscoveredProcessesAsync(currentProcesses);
-                var associatedProcesses = new List<ProcessModel>();
+
                 var currentProcessIds = new HashSet<int>(currentProcesses.Select(p => p.ProcessId));
 
-                // Remove stale tracked processes that are no longer running
-                foreach (var trackedPid in this.runningAssociatedProcesses.Keys)
+                foreach (var trackedPid in this.ruleAppliedProcesses.Keys)
                 {
-                    if (!currentProcessIds.Contains(trackedPid) && this.runningAssociatedProcesses.TryRemove(trackedPid, out _))
+                    if (!currentProcessIds.Contains(trackedPid) && this.ruleAppliedProcesses.TryRemove(trackedPid, out _))
                     {
                         this.coreMaskService.UnregisterMaskApplication(trackedPid);
                         this.processService.UntrackProcess(trackedPid);
                         this.persistentRuleAutoApplyService.MarkProcessExited(trackedPid);
                     }
                 }
-
-                // Find all currently running processes that have associations
-                foreach (var process in currentProcesses)
-                {
-                    var association = this.configuration.FindMatchingAssociation(process);
-                    if (association != null)
-                    {
-                        associatedProcesses.Add(process);
-                        this.runningAssociatedProcesses[process.ProcessId] = process;
-                    }
-                }
-
-                // Determine which power plan should be active
-                await this.DeterminePowerPlanAsync(associatedProcesses);
             }
             catch (Exception ex)
             {
@@ -261,82 +196,34 @@ namespace ThreadPilot.Services
             }
         }
 
-        public async Task ForceDefaultPowerPlanAsync()
+        public void UpdateSettings()
         {
-            if (this.configuration?.DefaultPowerPlanGuid == null)
+            this.processMonitorService.UpdateSettings();
+
+            this.logger.LogDebug("ProcessMonitorManagerService settings updated");
+        }
+
+        public void Dispose()
+        {
+            if (this.disposed)
             {
                 return;
             }
 
             try
             {
-                await this.powerPlanChangeSemaphore.WaitAsync();
-
-                var currentPowerPlan = await this.powerPlanService.GetActivePowerPlan();
-                var decision = this.powerPlanTransitionGate.ShouldApply(
-                    this.configuration.DefaultPowerPlanGuid,
-                    currentPowerPlan?.Guid);
-                if (!decision.ShouldApply)
-                {
-                    this.logger.LogDebug(
-                        "Default power plan restore suppressed for {PowerPlanGuid}: {Reason}",
-                        this.configuration.DefaultPowerPlanGuid,
-                        decision.SuppressionReason);
-                    return;
-                }
-
-                this.powerPlanTransitionGate.RecordAttempt(this.configuration.DefaultPowerPlanGuid);
-                var success = await this.powerPlanService.SetActivePowerPlanByGuidAsync(
-                    this.configuration.DefaultPowerPlanGuid,
-                    this.configuration.PreventDuplicatePowerPlanChanges);
-
-                if (success)
-                {
-                    var newPowerPlan = await this.powerPlanService.GetPowerPlanByGuidAsync(this.configuration.DefaultPowerPlanGuid);
-                    // Note: We don't have a specific process for this event, so we'll use a dummy one
-                    var dummyProcess = new ProcessModel { Name = "System", ProcessId = -1 };
-                    var dummyAssociation = new ProcessPowerPlanAssociation("System", this.configuration.DefaultPowerPlanGuid, this.configuration.DefaultPowerPlanName);
-
-                    this.ProcessPowerPlanChanged?.Invoke(this, new ProcessPowerPlanChangeEventArgs(
-                        dummyProcess, dummyAssociation, currentPowerPlan, newPowerPlan, "DefaultRestored"));
-
-                    // Show notification for default power plan restoration
-                    await this.notificationService.ShowPowerPlanChangeNotificationAsync(
-                        currentPowerPlan?.Name ?? "Unknown",
-                        newPowerPlan?.Name ?? this.configuration.DefaultPowerPlanName,
-                        string.Empty);
-                }
-                else
-                {
-                    this.logger.LogWarning(
-                        "Failed to restore default power plan {PowerPlanGuid}",
-                        this.configuration.DefaultPowerPlanGuid);
-                }
-            }
-            catch (Exception ex)
-            {
-                this.SetStatus(this.isRunning, "Error setting default power plan", $"Error: {ex.Message}", ex);
+                // Dispose can be called from the WPF UI thread; stop on the thread pool to avoid
+                // deadlocking on a captured SynchronizationContext during async shutdown.
+                Task.Run(this.StopAsync).GetAwaiter().GetResult();
             }
             finally
             {
-                this.powerPlanChangeSemaphore.Release();
-            }
-        }
+                this.processMonitorService.ProcessStarted -= this.OnProcessStarted;
+                this.processMonitorService.ProcessStopped -= this.OnProcessStopped;
+                this.processMonitorService.MonitoringStatusChanged -= this.OnMonitoringStatusChanged;
 
-        public async Task<PowerPlanModel?> GetCurrentActivePowerPlanAsync()
-        {
-            return await this.powerPlanService.GetActivePowerPlan();
-        }
-
-        public async Task RefreshConfigurationAsync()
-        {
-            await this.associationService.LoadConfigurationAsync();
-            this.configuration = this.associationService.Configuration;
-            this.processMonitorService.UpdateSettings();
-
-            if (this.isRunning)
-            {
-                await this.EvaluateCurrentProcessesAsync();
+                this.stateMutationSemaphore.Dispose();
+                this.disposed = true;
             }
         }
 
@@ -350,7 +237,7 @@ namespace ThreadPilot.Services
 
         private async Task OnProcessStartedAsync(ProcessEventArgs e)
         {
-            if (!this.isRunning || this.configuration == null)
+            if (!this.isRunning)
             {
                 return;
             }
@@ -368,55 +255,6 @@ namespace ThreadPilot.Services
                     e.Process.ProcessId);
 
                 await this.ApplyPersistentRulesForProcessStartAsync(e.Process);
-
-                var associationCandidates = this.configuration
-                    .GetEnabledAssociations()
-                    .Where(association => association.MatchesExecutable(e.Process.Name))
-                    .ToList();
-                if (associationCandidates.Count > 0)
-                {
-                    try
-                    {
-                        await this.processService.RefreshProcessInfo(e.Process);
-                    }
-                    catch (Exception ex)
-                    {
-                        this.logger.LogDebug(
-                            ex,
-                            "Could not enrich process {ProcessName} (PID: {ProcessId}) for association matching",
-                            e.Process.Name,
-                            e.Process.ProcessId);
-                    }
-                }
-
-                var association = associationCandidates.FirstOrDefault(candidate => candidate.MatchesProcess(e.Process));
-                if (association != null)
-                {
-                    this.runningAssociatedProcesses[e.Process.ProcessId] = e.Process;
-
-                    await this.enhancedLogger.LogProcessMonitoringEventAsync(
-                        LogEventTypes.ProcessMonitoring.AssociationTriggered,
-                        e.Process.Name, e.Process.ProcessId,
-                        $"Process matched association for power plan: {association.PowerPlanName}");
-
-                    // Apply CPU affinity mask if configured
-                    await this.ApplyCoreMaskAndPriorityAsync(e.Process, association);
-
-                    // Schedule power plan change with delay if configured
-                    if (this.configuration.PowerPlanChangeDelayMs > 0)
-                    {
-                        Interlocked.Exchange(ref this.pendingPowerPlanReevaluation, 1);
-                        this.delayTimer.Change(this.configuration.PowerPlanChangeDelayMs, Timeout.Infinite);
-
-                        await this.enhancedLogger.LogSystemEventAsync(
-                            LogEventTypes.System.ConfigurationLoaded,
-                            $"Power plan change scheduled with {this.configuration.PowerPlanChangeDelayMs}ms delay for process {e.Process.Name}");
-                    }
-                    else
-                    {
-                        await this.ChangePowerPlanForProcess(e.Process, association, "ProcessStarted");
-                    }
-                }
             }
             catch (Exception ex)
             {
@@ -438,11 +276,11 @@ namespace ThreadPilot.Services
             });
         }
 
-        private async Task OnProcessStoppedAsync(ProcessEventArgs e)
+        private Task OnProcessStoppedAsync(ProcessEventArgs e)
         {
-            if (!this.isRunning || this.configuration == null)
+            if (!this.isRunning)
             {
-                return;
+                return Task.CompletedTask;
             }
 
             try
@@ -450,159 +288,20 @@ namespace ThreadPilot.Services
                 this.persistentRuleAutoApplyService.MarkProcessExited(e.Process.ProcessId);
                 this.coreMaskService.UnregisterMaskApplication(e.Process.ProcessId);
                 this.processService.UntrackProcess(e.Process.ProcessId);
-
-                if (this.runningAssociatedProcesses.TryRemove(e.Process.ProcessId, out _))
-                {
-                    // Check if there are any other associated processes still running
-                    var remainingProcesses = this.runningAssociatedProcesses.Values.ToList();
-                    await this.DeterminePowerPlanAsync(remainingProcesses);
-                }
+                this.ruleAppliedProcesses.TryRemove(e.Process.ProcessId, out _);
             }
             catch (Exception ex)
             {
                 this.SetStatus(this.isRunning, "Error handling process stop", $"Error: {ex.Message}", ex);
             }
+
+            return Task.CompletedTask;
         }
 
         private void OnMonitoringStatusChanged(object? sender, MonitoringStatusEventArgs e)
         {
             var details = e.StatusMessage ?? (e.IsMonitoring ? "Monitoring active" : "Monitoring inactive");
             this.SetStatus(this.isRunning, $"Monitor: {details}", e.StatusMessage, e.Error);
-        }
-
-        private void OnConfigurationChanged(object? sender, ConfigurationChangedEventArgs e)
-        {
-            this.configuration = this.associationService.Configuration;
-
-            if (this.isRunning)
-            {
-                TaskSafety.FireAndForget(this.EvaluateCurrentProcessesAsync(), ex =>
-                {
-                    this.SetStatus(this.isRunning, "Error evaluating processes", $"Error: {ex.Message}", ex);
-                });
-            }
-
-            // Keep process monitor settings synchronized with configuration edits
-            this.processMonitorService.UpdateSettings();
-        }
-
-        private void DelayedPowerPlanChangeCallback(object? state)
-        {
-            TaskSafety.FireAndForget(this.DelayedPowerPlanChangeCallbackAsync(), ex =>
-            {
-                this.SetStatus(this.isRunning, "Error in delayed power plan callback", $"Error: {ex.Message}", ex);
-            });
-        }
-
-        private async Task DelayedPowerPlanChangeCallbackAsync()
-        {
-            if (!this.isRunning)
-            {
-                return;
-            }
-
-            if (Interlocked.Exchange(ref this.pendingPowerPlanReevaluation, 0) == 0)
-            {
-                return;
-            }
-
-            var runningProcesses = this.runningAssociatedProcesses.Values.ToList();
-            await this.DeterminePowerPlanAsync(runningProcesses);
-        }
-
-        private async Task DeterminePowerPlanAsync(IList<ProcessModel> associatedProcesses)
-        {
-            if (this.configuration == null)
-            {
-                return;
-            }
-
-            try
-            {
-                if (associatedProcesses.Any())
-                {
-                    // Find the highest priority association among running processes
-                    var associations = associatedProcesses
-                        .Select(p => this.configuration.FindMatchingAssociation(p))
-                        .Where(a => a != null)
-                        .OrderByDescending(a => a!.Priority)
-                        .ToList();
-
-                    if (associations.Any())
-                    {
-                        var topAssociation = associations.First()!;
-                        var matchingProcess = associatedProcesses.First(p => topAssociation.MatchesProcess(p));
-                        await this.ChangePowerPlanForProcess(matchingProcess, topAssociation, "ProcessStarted");
-                    }
-                }
-                else
-                {
-                    // No associated processes running, revert to default
-                    if (!string.IsNullOrEmpty(this.configuration.DefaultPowerPlanGuid))
-                    {
-                        await this.ForceDefaultPowerPlanAsync();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                this.SetStatus(this.isRunning, "Error determining power plan", $"Error: {ex.Message}", ex);
-            }
-        }
-
-        private async Task ChangePowerPlanForProcess(ProcessModel process, ProcessPowerPlanAssociation association, string action)
-        {
-            try
-            {
-                await this.powerPlanChangeSemaphore.WaitAsync();
-
-                var currentPowerPlan = await this.powerPlanService.GetActivePowerPlan();
-                var decision = this.powerPlanTransitionGate.ShouldApply(
-                    association.PowerPlanGuid,
-                    currentPowerPlan?.Guid);
-                if (!decision.ShouldApply)
-                {
-                    this.logger.LogDebug(
-                        "Power plan change suppressed for {PowerPlanGuid}: {Reason}",
-                        association.PowerPlanGuid,
-                        decision.SuppressionReason);
-                    return;
-                }
-
-                this.powerPlanTransitionGate.RecordAttempt(association.PowerPlanGuid);
-                var success = await this.powerPlanService.SetActivePowerPlanByGuidAsync(
-                    association.PowerPlanGuid,
-                    this.configuration?.PreventDuplicatePowerPlanChanges ?? true);
-
-                if (success)
-                {
-                    var newPowerPlan = await this.powerPlanService.GetPowerPlanByGuidAsync(association.PowerPlanGuid);
-                    this.ProcessPowerPlanChanged?.Invoke(this, new ProcessPowerPlanChangeEventArgs(
-                        process, association, currentPowerPlan, newPowerPlan, action));
-
-                    // Show notification for power plan change
-                    await this.notificationService.ShowPowerPlanChangeNotificationAsync(
-                        currentPowerPlan?.Name ?? "Unknown",
-                        newPowerPlan?.Name ?? association.PowerPlanName,
-                        process.Name);
-                }
-                else
-                {
-                    this.logger.LogWarning(
-                        "Failed to change power plan to {PowerPlanGuid} for process {ProcessName} (PID: {ProcessId})",
-                        association.PowerPlanGuid,
-                        process.Name,
-                        process.ProcessId);
-                }
-            }
-            catch (Exception ex)
-            {
-                this.SetStatus(this.isRunning, "Error changing power plan", $"Error: {ex.Message}", ex);
-            }
-            finally
-            {
-                this.powerPlanChangeSemaphore.Release();
-            }
         }
 
         private void SetStatus(bool isRunning, string status, string? details = null, Exception? error = null)
@@ -614,7 +313,6 @@ namespace ThreadPilot.Services
 
             this.ServiceStatusChanged?.Invoke(this, new ServiceStatusEventArgs(isRunning, status, details, error));
 
-            // Show error notification if there's an error
             if (error != null)
             {
                 TaskSafety.FireAndForget(
@@ -671,8 +369,10 @@ namespace ThreadPilot.Services
             {
                 if (result.Success)
                 {
+                    this.ruleAppliedProcesses[result.ProcessId] = 0;
+
                     await this.enhancedLogger.LogProcessMonitoringEventAsync(
-                        LogEventTypes.ProcessMonitoring.AssociationTriggered,
+                        LogEventTypes.ProcessMonitoring.PersistentRuleApplied,
                         result.ProcessName,
                         result.ProcessId,
                         $"Persistent rule '{result.RuleId}' applied automatically");
@@ -686,233 +386,6 @@ namespace ThreadPilot.Services
                         result.ProcessId,
                         result.UserMessage);
                 }
-            }
-        }
-
-        public void UpdateSettings()
-        {
-            // Update the process monitor service with new settings
-            this.processMonitorService.UpdateSettings();
-
-            this.logger.LogDebug("ProcessMonitorManagerService settings updated");
-        }
-
-        private async Task ApplyCoreMaskAndPriorityAsync(ProcessModel process, ProcessPowerPlanAssociation association)
-        {
-            try
-            {
-                // Apply CPU affinity mask if configured
-                if (!string.IsNullOrEmpty(association.CoreMaskId))
-                {
-                    var coreMask = this.coreMaskService.AvailableMasks.FirstOrDefault(m => m.Id == association.CoreMaskId);
-                    if (coreMask != null)
-                    {
-                        try
-                        {
-                            var affinity = coreMask.ToProcessorAffinity();
-                            if (affinity > 0)
-                            {
-                                var result = await this.affinityApplyService.ApplyAsync(process, affinity);
-                                if (!result.Success)
-                                {
-                                    this.logger.LogWarning(
-                                        "Failed to apply CPU mask '{MaskName}' to process {ProcessName} (PID: {ProcessId}): {Message}",
-                                        coreMask.Name,
-                                        process.Name,
-                                        process.ProcessId,
-                                        result.Message);
-                                }
-                                else
-                                {
-                                    this.processService.TrackAppliedMask(process.ProcessId, coreMask.Id);
-                                    this.coreMaskService.RegisterMaskApplication(process.ProcessId, coreMask.Id);
-
-                                    this.logger.LogInformation(
-                                        "Applied CPU mask '{MaskName}' (affinity: 0x{Affinity:X}) to process {ProcessName} (PID: {ProcessId})",
-                                        coreMask.Name, affinity, process.Name, process.ProcessId);
-
-                                    await this.enhancedLogger.LogProcessMonitoringEventAsync(
-                                        LogEventTypes.ProcessMonitoring.AssociationTriggered,
-                                        process.Name, process.ProcessId,
-                                        $"CPU mask '{coreMask.Name}' applied automatically from association");
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            var blockedReason = BuildAffinityOrPriorityBlockedMessage(ex, process.Name, "affinity");
-                            if (!string.IsNullOrEmpty(blockedReason))
-                            {
-                                await this.notificationService.ShowNotificationAsync(
-                                    "Affinity blocked",
-                                    blockedReason,
-                                    NotificationType.Warning);
-                            }
-
-                            this.logger.LogWarning(
-                                ex,
-                                "Failed to apply CPU mask '{MaskName}' to process {ProcessName} (PID: {ProcessId})",
-                                coreMask.Name, process.Name, process.ProcessId);
-
-                            await this.enhancedLogger.LogErrorAsync(ex, "ProcessMonitorManagerService.ApplyCoreMaskAndPriorityAsync",
-                                new Dictionary<string, object>
-                                {
-                                    ["ProcessName"] = process.Name,
-                                    ["ProcessId"] = process.ProcessId,
-                                    ["MaskName"] = coreMask.Name,
-                                });
-                        }
-                    }
-                    else
-                    {
-                        this.logger.LogWarning(
-                            "Core mask ID '{CoreMaskId}' not found for process {ProcessName}, skipping affinity application",
-                            association.CoreMaskId, process.Name);
-                    }
-                }
-
-                // Apply process priority if configured
-                if (!string.IsNullOrEmpty(association.ProcessPriority))
-                {
-                    if (Enum.TryParse<ProcessPriorityClass>(association.ProcessPriority, out var priority))
-                    {
-                        try
-                        {
-                            var currentPriority = process.Priority;
-
-                            if (!Enum.IsDefined(typeof(ProcessPriorityClass), currentPriority))
-                            {
-                                try
-                                {
-                                    await this.processService.RefreshProcessInfo(process);
-                                    currentPriority = process.Priority;
-                                }
-                                catch (Exception refreshEx)
-                                {
-                                    this.logger.LogDebug(
-                                        refreshEx,
-                                        "Could not refresh process priority before tracking for {ProcessName} (PID: {ProcessId})",
-                                        process.Name, process.ProcessId);
-                                }
-                            }
-
-                            if (Enum.IsDefined(typeof(ProcessPriorityClass), currentPriority))
-                            {
-                                this.processService.TrackPriorityChange(process.ProcessId, currentPriority);
-                            }
-
-                            await this.processService.SetProcessPriority(process, priority, ProcessPriorityWriteSource.PowerPlanAssociation);
-
-                            this.logger.LogInformation(
-                                "Applied priority '{Priority}' to process {ProcessName} (PID: {ProcessId})",
-                                priority, process.Name, process.ProcessId);
-
-                            await this.enhancedLogger.LogProcessMonitoringEventAsync(
-                                LogEventTypes.ProcessMonitoring.AssociationTriggered,
-                                process.Name, process.ProcessId,
-                                $"Priority '{priority}' applied automatically from association");
-                        }
-                        catch (Exception ex)
-                        {
-                            var blockedReason = BuildAffinityOrPriorityBlockedMessage(ex, process.Name, "priority");
-                            if (!string.IsNullOrEmpty(blockedReason))
-                            {
-                                await this.notificationService.ShowNotificationAsync(
-                                    "Priority blocked",
-                                    blockedReason,
-                                    NotificationType.Warning);
-                            }
-
-                            this.logger.LogWarning(
-                                ex,
-                                "Failed to apply priority '{Priority}' to process {ProcessName} (PID: {ProcessId})",
-                                priority, process.Name, process.ProcessId);
-
-                            await this.enhancedLogger.LogErrorAsync(ex, "ProcessMonitorManagerService.ApplyCoreMaskAndPriorityAsync",
-                                new Dictionary<string, object>
-                                {
-                                    ["ProcessName"] = process.Name,
-                                    ["ProcessId"] = process.ProcessId,
-                                    ["Priority"] = priority.ToString(),
-                                });
-                        }
-                    }
-                    else
-                    {
-                        this.logger.LogWarning(
-                            "Invalid priority value '{Priority}' for process {ProcessName}, skipping priority application",
-                            association.ProcessPriority, process.Name);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogError(
-                    ex,
-                    "Error applying CPU mask and priority to process {ProcessName} (PID: {ProcessId})",
-                    process.Name, process.ProcessId);
-
-                await this.enhancedLogger.LogErrorAsync(ex, "ProcessMonitorManagerService.ApplyCoreMaskAndPriorityAsync",
-                    new Dictionary<string, object>
-                    {
-                        ["ProcessName"] = process.Name,
-                        ["ProcessId"] = process.ProcessId,
-                        ["AssociationId"] = association.Id,
-                    });
-            }
-        }
-
-        private static string BuildAffinityOrPriorityBlockedMessage(Exception ex, string processName, string operation)
-        {
-            var message = ex.Message ?? string.Empty;
-            var lowered = message.ToLowerInvariant();
-
-            if (lowered.Contains("access denied") ||
-                lowered.Contains("anti-cheat") ||
-                lowered.Contains("anti cheat") ||
-                lowered.Contains("protected") ||
-                lowered.Contains("insufficient privileges") ||
-                ex is UnauthorizedAccessException)
-            {
-                return lowered.Contains("anti-cheat") || lowered.Contains("anti cheat") || lowered.Contains("protected")
-                    ? ProcessOperationUserMessages.AntiCheatProtectedLikely
-                    : ProcessOperationUserMessages.AccessDenied;
-            }
-
-            if (lowered.Contains("realtime priority is blocked"))
-            {
-                return ProcessOperationUserMessages.RealtimePriorityBlocked;
-            }
-
-            return string.Empty;
-        }
-
-        public void Dispose()
-        {
-            if (this.disposed)
-            {
-                return;
-            }
-
-            try
-            {
-                // Dispose can be called from the WPF UI thread; stop on the thread pool to avoid
-                // deadlocking on a captured SynchronizationContext during async shutdown.
-                Task.Run(this.StopAsync).GetAwaiter().GetResult();
-            }
-            finally
-            {
-                this.processMonitorService.ProcessStarted -= this.OnProcessStarted;
-                this.processMonitorService.ProcessStopped -= this.OnProcessStopped;
-                this.processMonitorService.MonitoringStatusChanged -= this.OnMonitoringStatusChanged;
-                this.associationService.ConfigurationChanged -= this.OnConfigurationChanged;
-
-                this.delayTimer?.Dispose();
-                this.powerPlanChangeSemaphore?.Dispose();
-                this.stateMutationSemaphore?.Dispose();
-                this.processMonitorService?.Dispose();
-
-                this.disposed = true;
             }
         }
     }

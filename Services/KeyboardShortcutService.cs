@@ -257,17 +257,7 @@ namespace ThreadPilot.Services
                     Description = "Toggle process monitoring",
                     IsEnabled = true,
                     IsGlobal = true,
-                },
-                [ShortcutActions.PowerPlanHighPerformance] = new KeyboardShortcut
-                {
-                    ActionName = ShortcutActions.PowerPlanHighPerformance,
-                    Key = Key.H,
-                    Modifiers = ModifierKeys.Control | ModifierKeys.Shift,
-                    Description = "Switch to High Performance power plan",
-                    IsEnabled = true,
-                    IsGlobal = true,
-                },
-                [ShortcutActions.OpenTweaks] = new KeyboardShortcut
+                },                [ShortcutActions.OpenTweaks] = new KeyboardShortcut
                 {
                     ActionName = ShortcutActions.OpenTweaks,
                     Key = Key.W,
@@ -365,9 +355,6 @@ namespace ThreadPilot.Services
                 ShortcutActions.ToggleMonitoring => "Toggle process monitoring",
                 ShortcutActions.ShowMainWindow => "Show/Hide main window",
                 ShortcutActions.HideToTray => "Hide to system tray",
-                ShortcutActions.PowerPlanBalanced => "Switch to Balanced power plan",
-                ShortcutActions.PowerPlanHighPerformance => "Switch to High Performance power plan",
-                ShortcutActions.PowerPlanPowerSaver => "Switch to Power Saver power plan",
                 ShortcutActions.RefreshProcessList => "Refresh process list",
                 ShortcutActions.OpenSettings => "Open Settings tab",
                 ShortcutActions.OpenTweaks => "Open System Tweaks tab",

@@ -90,23 +90,6 @@ namespace ThreadPilot.Services
             }
         }
 
-        public async Task LogPowerPlanChangeAsync(string fromPlan, string toPlan, string reason, string? processName = null)
-        {
-            var properties = new Dictionary<string, object>
-            {
-                ["FromPlan"] = fromPlan,
-                ["ToPlan"] = toPlan,
-                ["Reason"] = reason,
-                ["ProcessName"] = processName ?? "N/A",
-            };
-
-            var message = processName != null
-                ? $"Power plan changed from '{fromPlan}' to '{toPlan}' due to process '{processName}' ({reason})"
-                : $"Power plan changed from '{fromPlan}' to '{toPlan}' ({reason})";
-
-            await this.LogStructuredEventAsync("PowerPlan", message, LogLevel.Information, properties);
-        }
-
         public async Task LogProcessMonitoringEventAsync(string eventType, string processName, int processId, string details)
         {
             var properties = new Dictionary<string, object>

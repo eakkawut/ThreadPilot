@@ -94,9 +94,6 @@ namespace ThreadPilot.Services
         public const string ToggleMonitoring = "ToggleMonitoring";
         public const string ShowMainWindow = "ShowMainWindow";
         public const string HideToTray = "HideToTray";
-        public const string PowerPlanBalanced = "PowerPlanBalanced";
-        public const string PowerPlanHighPerformance = "PowerPlanHighPerformance";
-        public const string PowerPlanPowerSaver = "PowerPlanPowerSaver";
         public const string RefreshProcessList = "RefreshProcessList";
         public const string OpenSettings = "OpenSettings";
         public const string OpenTweaks = "OpenTweaks";

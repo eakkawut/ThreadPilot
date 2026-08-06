@@ -23,7 +23,6 @@ namespace ThreadPilot.Services
 
         Task ShowToastNotificationAsync(string title, string message, NotificationType type = NotificationType.Information);
 
-        Task ShowPowerPlanChangeNotificationAsync(string oldPlan, string newPlan, string processName = "");
 
         Task ShowProcessMonitoringNotificationAsync(string message, bool isEnabled);
 

@@ -431,68 +431,14 @@ namespace ThreadPilot.Services
             }
         }
 
-        public async Task<IEnumerable<string>> GetProfilesReferencingMaskAsync(string maskId)
+        public Task<IEnumerable<string>> GetProfilesReferencingMaskAsync(string maskId)
         {
-            var referencingProfiles = new List<string>();
-
-            try
-            {
-                // Get the association service to check profiles
-                var associationService = this.serviceProvider.GetService(typeof(IProcessPowerPlanAssociationService)) as IProcessPowerPlanAssociationService;
-                if (associationService != null)
-                {
-                    var associations = await associationService.GetAssociationsAsync();
-                    foreach (var association in associations)
-                    {
-                        if (association.CoreMaskId == maskId)
-                        {
-                            var profileName = !string.IsNullOrEmpty(association.Description)
-                                ? association.Description
-                                : association.ExecutableName;
-                            referencingProfiles.Add(profileName);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogError(ex, "Failed to get profiles referencing mask {MaskId}", maskId);
-            }
-
-            return referencingProfiles;
+            return Task.FromResult<IEnumerable<string>>(Array.Empty<string>());
         }
 
-        public async Task UpdateProfilesToDefaultMaskAsync(string maskId)
+        public Task UpdateProfilesToDefaultMaskAsync(string maskId)
         {
-            try
-            {
-                var allCoresMask = this.GetAllCoresMask();
-                if (allCoresMask == null)
-                {
-                    this.logger.LogError("Cannot update profiles: 'All Cores' mask not found");
-                    return;
-                }
-
-                var associationService = this.serviceProvider.GetService(typeof(IProcessPowerPlanAssociationService)) as IProcessPowerPlanAssociationService;
-                if (associationService != null)
-                {
-                    var associations = await associationService.GetAssociationsAsync();
-                    foreach (var association in associations)
-                    {
-                        if (association.CoreMaskId == maskId)
-                        {
-                            association.CoreMaskId = allCoresMask.Id;
-                            association.CoreMaskName = allCoresMask.Name;
-                            await associationService.UpdateAssociationAsync(association);
-                            this.logger.LogInformation("Updated association '{Name}' to use 'All Cores' mask", association.ExecutableName);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                this.logger.LogError(ex, "Failed to update profiles to default mask");
-            }
+            return Task.CompletedTask;
         }
 
         public CoreMask? GetAllCoresMask()

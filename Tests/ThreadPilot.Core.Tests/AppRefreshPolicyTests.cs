@@ -5,19 +5,17 @@ namespace ThreadPilot.Core.Tests
     public sealed class AppRefreshPolicyTests
     {
         [Theory]
-        [InlineData(AppActivityState.ForegroundProcessView, true, true, true, false, false, true)]
-        [InlineData(AppActivityState.ForegroundDiagnosticsView, false, false, false, true, false, true)]
-        [InlineData(AppActivityState.ForegroundPowerPlanView, false, false, false, false, true, true)]
-        [InlineData(AppActivityState.ForegroundOtherTab, false, false, false, false, false, true)]
-        [InlineData(AppActivityState.Minimized, false, false, false, false, false, true)]
-        [InlineData(AppActivityState.TrayHidden, false, false, false, false, false, true)]
+        [InlineData(AppActivityState.ForegroundProcessView, true, true, true, false, true)]
+        [InlineData(AppActivityState.ForegroundDiagnosticsView, false, false, false, true, true)]
+        [InlineData(AppActivityState.ForegroundOtherTab, false, false, false, false, true)]
+        [InlineData(AppActivityState.Minimized, false, false, false, false, true)]
+        [InlineData(AppActivityState.TrayHidden, false, false, false, false, true)]
         public void Evaluate_ReturnsExpectedRefreshDecision(
             AppActivityState state,
             bool processUiRefreshEnabled,
             bool immediateProcessRefresh,
             bool virtualizedPreloadEnabled,
             bool performanceUiMonitoringEnabled,
-            bool powerPlanUiRefreshEnabled,
             bool backgroundAutomationEnabled)
         {
             var decision = AppRefreshPolicy.Evaluate(state);
@@ -26,7 +24,6 @@ namespace ThreadPilot.Core.Tests
             Assert.Equal(immediateProcessRefresh, decision.ImmediateProcessRefresh);
             Assert.Equal(virtualizedPreloadEnabled, decision.VirtualizedPreloadEnabled);
             Assert.Equal(performanceUiMonitoringEnabled, decision.PerformanceUiMonitoringEnabled);
-            Assert.Equal(powerPlanUiRefreshEnabled, decision.PowerPlanUiRefreshEnabled);
             Assert.Equal(backgroundAutomationEnabled, decision.BackgroundAutomationEnabled);
         }
 
@@ -39,7 +36,6 @@ namespace ThreadPilot.Core.Tests
             Assert.False(decision.ImmediateProcessRefresh);
             Assert.False(decision.VirtualizedPreloadEnabled);
             Assert.False(decision.PerformanceUiMonitoringEnabled);
-            Assert.False(decision.PowerPlanUiRefreshEnabled);
             Assert.True(decision.BackgroundAutomationEnabled);
         }
 

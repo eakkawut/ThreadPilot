@@ -7,7 +7,6 @@
     <sys:String x:Key="MainWindow_ElevationWarningTitle">推荐以管理员权限运行</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningDescription">ThreadPilot 当前正以受限权限运行。某些功能可能无法使用。</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningRequired">需要管理员访问权限以执行以下操作：</sys:String>
-    <sys:String x:Key="MainWindow_ElevationWarningPowerPlans">• 修改电源计划配置</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningAffinity">• 更改进程 CPU 关联性和优先级</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningTweaks">• 应用系统级优化和调整</sys:String>
     <sys:String x:Key="MainWindow_ElevationWarningProtected">• 管理受保护的进程</sys:String>
@@ -17,8 +16,6 @@
     <!-- MainWindow Navigation -->
     <sys:String x:Key="MainWindow_NavProcess">进程管理</sys:String>
     <sys:String x:Key="MainWindow_NavMasks">CPU 掩码</sys:String>
-    <sys:String x:Key="MainWindow_NavPower">电源计划</sys:String>
-    <sys:String x:Key="MainWindow_NavRules">自动化规则</sys:String>
     <sys:String x:Key="MainWindow_NavDiagnostics">性能诊断</sys:String>
     <sys:String x:Key="MainWindow_NavActivity">活动日志</sys:String>
     <sys:String x:Key="MainWindow_NavTweaks">系统微调</sys:String>
@@ -136,7 +133,6 @@
     <sys:String x:Key="PerformanceView_Refresh">刷新</sys:String>
     <sys:String x:Key="PerformanceView_RefreshTooltip">刷新当前的仪表板快照</sys:String>
     
-    <sys:String x:Key="PerformanceView_GlobalPowerPlan">全局电源计划</sys:String>
     <sys:String x:Key="PerformanceView_ProcessHotspots">进程热点</sys:String>
     <sys:String x:Key="PerformanceView_Filter">筛选</sys:String>
     <sys:String x:Key="PerformanceView_Memory">内存</sys:String>
@@ -156,88 +152,9 @@
     <sys:String x:Key="PerformanceView_SelectedHotspot">选定的热点进程</sys:String>
     <sys:String x:Key="PerformanceView_Metrics">指标</sys:String>
     <sys:String x:Key="PerformanceView_Processes">进程</sys:String>
-
-    <!-- PowerPlanView -->
-    <sys:String x:Key="PowerPlanView_Title">电源计划管理</sys:String>
-    <sys:String x:Key="PowerPlanView_Subtitle">管理活动的 Windows 电源计划并导入自定义 .pow 配置文件</sys:String>
-    <sys:String x:Key="PowerPlanView_WindowsPowerPlans">Windows 电源计划</sys:String>
-    <sys:String x:Key="PowerPlanView_SelectActiveTip">选择要激活的 Windows 电源计划。</sys:String>
-    <sys:String x:Key="PowerPlanView_SetActive">设为活动 Windows 电源计划</sys:String>
-    <sys:String x:Key="PowerPlanView_SetActiveTooltip">将活动的 Windows 电源计划更改为所选计划</sys:String>
-    <sys:String x:Key="PowerPlanView_Refresh">刷新计划</sys:String>
-    <sys:String x:Key="PowerPlanView_RefreshTooltip">刷新可用电源计划的列表</sys:String>
-    <sys:String x:Key="PowerPlanView_CustomPowerPlans">自定义电源计划</sys:String>
-    <sys:String x:Key="PowerPlanView_LocalPlansTip">已准备好导入 Windows 的本地 .pow 文件。</sys:String>
-    <sys:String x:Key="PowerPlanView_ImportSelected">导入选中的 .pow</sys:String>
-    <sys:String x:Key="PowerPlanView_ImportSelectedTooltip">将所选的自定义 .pow 文件导入 Windows</sys:String>
-    <sys:String x:Key="PowerPlanView_AddFile">添加 .pow 文件</sys:String>
-    <sys:String x:Key="PowerPlanView_AddFileTooltip">向自定义库添加新的自定义电源计划文件</sys:String>
-    <sys:String x:Key="PowerPlanView_Delete">删除</sys:String>
-    <sys:String x:Key="PowerPlanView_Active">活动</sys:String>
-
-    <!-- ProcessPowerPlanAssociationView -->
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Title">规则与自动化</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Subtitle">自动化监控监视进程的启动/停止事件，并应用配置的电源计划、CPU 掩码和优先级规则。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RuleEditor">规则编辑器</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_EditorSubtitle">从可执行文件或运行中的进程创建规则，以实现电源计划、CPU 掩码和优先级行为的自动化。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ExecutableMatch">可执行文件匹配:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_MatchByPath">按路径匹配</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_MatchByPathTooltip">按完整路径而不是仅按可执行文件名称匹配进程</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Browse">浏览可执行文件</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_BrowseTooltip">点击以从您的计算机选择可执行文件 (.exe)</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ExecutableHelp">选择可执行文件。按路径匹配更精确；按名称匹配适用于任何具有该可执行文件名称的进程。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseRunningProcess">使用运行中的进程:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseRunningProcessTooltip">选择当前运行的进程以使用其可执行文件</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseSelectedProcess">使用所选进程</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UseSelectedProcessTooltip">使用所选运行中进程的可执行文件</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePowerPlan">规则电源计划 (全局切换):</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePowerPlanHelp">当此规则匹配时，Windows 将切换全局活动电源计划。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RuleCpuMask">规则 CPU 掩码:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RuleCpuMaskHelp">可选: 选择在该进程启动时要应用的 CPU 掩码</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePriority">规则优先级</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Update">更新</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulePriorityHelp">可选: 选择在该进程启动时要应用的进程优先级</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AssociationPriority">关联优先级:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AssociationPriorityHelp">当有多个匹配时，优先级较高的关联优先使用</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AddRule">添加规则</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UpdateRule">更新选定规则</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_UpdateRuleTooltip">更新所选的关联</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ClearSelection">清除选择</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ClearSelectionTooltip">清除选定的可执行文件</sys:String>
     
-    <sys:String x:Key="ProcessPowerPlanAssociationView_CurrentRules">当前规则</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulesDescription">定义针对每个进程的规则。电源计划是全局的；掩码和优先级适用于匹配的进程。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Remove">删除</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RemoveTooltip">删除所选关联</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_DefaultPowerPlan">默认电源计划 (当无规则匹配时的后备方案)</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_DefaultPowerPlanHelp">当没有关联的进程在运行时要使用的电源计划:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SetDefault">设置默认电源计划</sys:String>
     
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SettingsTitle">自动化监控设置</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_EnableWmi">启用基于事件的自动化 (WMI)</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_EnableFallback">启用自动化后备轮询</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_PollingInterval">轮询间隔 (秒):</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ChangeDelay">电源计划切换延迟 (毫秒):</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_PreventDuplicates">防止重复更改电源计划</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SaveConfig">保存配置</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_NoRules">尚无自动化规则</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Status">状态:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AutomationMonitoring">自动化监控</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_StartAutomation">启动自动化监控</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_StopAutomation">停止自动化监控</sys:String>
     
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AppliedToMatching">在运行自动化规则时应用于每个匹配的进程。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AppliedOnlyToMatching">仅应用于匹配的进程；它不会更改全局 Windows 电源计划。</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_SelectedExecutable">选定的可执行文件:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_DescriptionLabel">描述:</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_AutomationService">自动化服务</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_RulesHeader">规则</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Executable">可执行文件</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_PowerPlan">电源计划</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_CpuMask">CPU 掩码</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Priority">优先级</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_Description">描述</sys:String>
-    <sys:String x:Key="ProcessPowerPlanAssociationView_ProcessPriority">进程优先级:</sys:String>
 
     <!-- ProcessView -->
     <sys:String x:Key="ProcessView_Title">系统进程管理</sys:String>
@@ -258,10 +175,6 @@
     <sys:String x:Key="ProcessView_SelectedProcess">选定的进程</sys:String>
     <sys:String x:Key="ProcessView_NoProcessSelected">未选择进程</sys:String>
     <sys:String x:Key="ProcessView_SelectProcessTip">从表格中选择一个进程以启用关联性、优先级、电源计划和规则操作。</sys:String>
-    <sys:String x:Key="ProcessView_PowerPlanPending">电源计划 / 待处理设置</sys:String>
-    <sys:String x:Key="ProcessView_PowerPlanTooltip">选择要手动激活的电源计划，或包含在快速应用中</sys:String>
-    <sys:String x:Key="ProcessView_SetPowerPlan">设置电源计划</sys:String>
-    <sys:String x:Key="ProcessView_SetPowerPlanTooltip">激活所选的 Windows 电源计划</sys:String>
     
     <sys:String x:Key="ProcessView_PendingCoreMask">待处理的核心掩码</sys:String>
     <sys:String x:Key="ProcessView_StageMaskTooltip">选择一个掩码来暂存它。在点击“应用关联性”之前，这不会更改操作系统关联性。</sys:String>
@@ -315,13 +228,13 @@
     <sys:String x:Key="ProcessView_CopyProcessInfo">复制进程信息</sys:String>
     <sys:String x:Key="ProcessView_OpenLocation">打开可执行文件位置</sys:String>
     <sys:String x:Key="ProcessView_ClearCpuSets">清除 CPU 集</sys:String>
+    <sys:String x:Key="ProcessView_PendingSettings">待应用设置</sys:String>
     <sys:String x:Key="ProcessView_ApplyPendingSettings">应用待处理设置</sys:String>
     <sys:String x:Key="ProcessView_ApplyPendingSettingsTooltip">将待处理的关联性和选定的电源计划应用于选定的进程</sys:String>
     <sys:String x:Key="ProcessView_RulesAppliedOnlyWhenConfigured">ThreadPilot 仅在配置后才应用规则和更改。</sys:String>
     <sys:String x:Key="ProcessView_CurrentProcessStatus">当前进程状态</sys:String>
     <sys:String x:Key="ProcessView_AdvancedAffinityPicker">高级关联性选择器</sys:String>
     <sys:String x:Key="ProcessView_RowMaskTooltip">为行上下文菜单关联性操作选择待处理掩码</sys:String>
-    <sys:String x:Key="ProcessView_SelectedPowerPlan">所选电源计划</sys:String>
     <sys:String x:Key="ProcessView_SaveAsRule">保存为规则</sys:String>
     <sys:String x:Key="ProcessView_NoVisibleWindowTitle">无可见窗口标题</sys:String>
     <sys:String x:Key="ProcessView_BatchLabel">批次 </sys:String>
@@ -390,7 +303,6 @@
     <sys:String x:Key="SettingsView_EnableBalloon">启用系统托盘气泡通知</sys:String>
     <sys:String x:Key="SettingsView_EnableToast">启用 Windows 吐司通知 (Windows 10+)</sys:String>
     <sys:String x:Key="SettingsView_NotificationTypes">通知事件类别</sys:String>
-    <sys:String x:Key="SettingsView_NotifyPowerPlan">电源计划变更</sys:String>
     <sys:String x:Key="SettingsView_NotifyProcess">进程监控事件</sys:String>
     <sys:String x:Key="SettingsView_NotifyError">错误与异常通知</sys:String>
     <sys:String x:Key="SettingsView_NotifySuccess">操作成功提示</sys:String>
@@ -596,17 +508,15 @@
     <sys:String x:Key="SystemTray_SelectedProcessFormat">已选择: {0}</sys:String>
     <sys:String x:Key="SystemTray_ApplyPendingToSelected">应用待处理设置到所选进程</sys:String>
     <sys:String x:Key="SystemTray_ApplyPendingToProcessFormat">应用待处理设置到 {0}</sys:String>
-    <sys:String x:Key="SystemTray_PowerPlans">🔋 电源计划</sys:String>
     <sys:String x:Key="SystemTray_Profiles">📋 配置文件</sys:String>
     <sys:String x:Key="SystemTray_Settings">应用设置</sys:String>
     <sys:String x:Key="SystemTray_Exit">退出程序</sys:String>
     <sys:String x:Key="SystemTray_NoProfilesAvailable">无可用配置文件</sys:String>
-    <sys:String x:Key="SystemTray_PowerPlanFormat">电源计划: {0}</sys:String>
     <sys:String x:Key="SystemTray_StatusWmiError">自动化 WMI 错误</sys:String>
     <sys:String x:Key="SystemTray_StatusActive">自动化监控已启用</sys:String>
     <sys:String x:Key="SystemTray_StatusDisabled">自动化监控已禁用</sys:String>
     <sys:String x:Key="SystemTray_Unknown">未知</sys:String>
-    <sys:String x:Key="SystemTray_CpuRamStatusFormat">💻 CPU: {0:F1}% | 内存: {1:F1}% | {2}</sys:String>
+    <sys:String x:Key="SystemTray_CpuRamStatusFormat">CPU: {0:F1}% | 内存: {1:F1}%</sys:String>
 
     <!-- ProcessOperationUserMessages -->
     <sys:String x:Key="ProcessOperationUserMessages_AccessDenied">Windows 拒绝了此更改。该进程可能需要管理员权限或受保护。</sys:String>
@@ -623,9 +533,6 @@
     <sys:String x:Key="ProcessOperationUserMessages_PersistentRulesProtectedProcessWarning">该进程似乎受到反作弊系统或进程保护的保护。ThreadPilot 不会尝试对其进行改写。</sys:String>
     
     <!-- Notifications -->
-    <sys:String x:Key="Notification_PowerPlanChangedTitle">电源计划已更改</sys:String>
-    <sys:String x:Key="Notification_PowerPlanChangedFormat">电源计划已从“{0}”更改为“{1}”</sys:String>
-    <sys:String x:Key="Notification_PowerPlanChangedProcessFormat">已为进程“{1}”将电源计划切换为“{0}”</sys:String>
     <sys:String x:Key="Notification_ProcessMonitoringEnabled">进程监控已启用</sys:String>
     <sys:String x:Key="Notification_ProcessMonitoringDisabled">进程监控已禁用</sys:String>
     <sys:String x:Key="Notification_CpuAffinityAppliedTitle">CPU 关联性已应用</sys:String>

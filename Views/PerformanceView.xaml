@@ -140,8 +140,6 @@
 
                     <Border Grid.Column="3" Style="{StaticResource CardStyle}" Margin="0">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource PerformanceView_GlobalPowerPlan}" Style="{StaticResource LabelTextStyle}"/>
-                            <TextBlock Text="{Binding CurrentGlobalPowerPlanText}" Style="{StaticResource MetricValueTextStyle}" FontSize="16"/>
                             <TextBlock Text="{Binding LastUpdateTime, StringFormat=Last metric update: {0:HH:mm:ss}}" Style="{StaticResource LabelTextStyle}"/>
                         </StackPanel>
                     </Border>

@@ -871,11 +871,9 @@ namespace ThreadPilot.Core.Tests
             }
 
             var cpuTopologyService = new Mock<ICpuTopologyService>(MockBehavior.Loose);
-            var powerPlanService = new Mock<IPowerPlanService>(MockBehavior.Loose);
             var notificationService = new Mock<INotificationService>(MockBehavior.Loose);
             var systemTrayService = new Mock<ISystemTrayService>(MockBehavior.Loose);
             var coreMaskService = new Mock<ICoreMaskService>(MockBehavior.Loose);
-            var associationService = new Mock<IProcessPowerPlanAssociationService>(MockBehavior.Loose);
             var gameModeService = new Mock<IGameModeService>(MockBehavior.Loose);
 
             return new ProcessViewModel(
@@ -884,11 +882,9 @@ namespace ThreadPilot.Core.Tests
                 new ProcessFilterService(),
                 virtualizedProcessService,
                 cpuTopologyService.Object,
-                powerPlanService.Object,
                 notificationService.Object,
                 systemTrayService.Object,
                 coreMaskService.Object,
-                associationService.Object,
                 gameModeService.Object,
                 processAffinityApplyCoordinator: processAffinityApplyCoordinator,
                 enhancedLoggingService: enhancedLoggingService,

@@ -37,9 +37,6 @@ namespace ThreadPilot.Models
         private bool enableToastNotifications = true;
 
         [ObservableProperty]
-        private bool enablePowerPlanChangeNotifications = true;
-
-        [ObservableProperty]
         private bool enableProcessMonitoringNotifications = true;
 
         [ObservableProperty]
@@ -108,16 +105,6 @@ namespace ThreadPilot.Models
         // Autostart Settings
         [ObservableProperty]
         private bool autostartWithWindows = true;
-
-        // Power Plan Settings
-        [ObservableProperty]
-        private string defaultPowerPlanId = string.Empty;
-
-        [ObservableProperty]
-        private string defaultPowerPlanName = "Balanced";
-
-        [ObservableProperty]
-        private bool restoreDefaultPowerPlanOnExit = true;
 
         [ObservableProperty]
         private bool clearMasksOnClose = true;
@@ -201,7 +188,6 @@ namespace ThreadPilot.Models
             this.NotificationLevel = other.NotificationLevel;
             this.EnableBalloonNotifications = other.EnableBalloonNotifications;
             this.EnableToastNotifications = other.EnableToastNotifications;
-            this.EnablePowerPlanChangeNotifications = other.EnablePowerPlanChangeNotifications;
             this.EnableProcessMonitoringNotifications = other.EnableProcessMonitoringNotifications;
             this.EnableErrorNotifications = other.EnableErrorNotifications;
             this.EnableSuccessNotifications = other.EnableSuccessNotifications;
@@ -228,10 +214,6 @@ namespace ThreadPilot.Models
             // Autostart Settings
             this.AutostartWithWindows = other.AutostartWithWindows;
 
-            // Power Plan Settings
-            this.DefaultPowerPlanId = other.DefaultPowerPlanId;
-            this.DefaultPowerPlanName = other.DefaultPowerPlanName;
-            this.RestoreDefaultPowerPlanOnExit = other.RestoreDefaultPowerPlanOnExit;
             this.ClearMasksOnClose = other.ClearMasksOnClose;
             this.UseDarkTheme = other.UseDarkTheme;
             this.HasUserThemePreference = other.HasUserThemePreference;

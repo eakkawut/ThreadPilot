@@ -1,8 +1,6 @@
 namespace ThreadPilot.Core.Tests
 {
-    using System.Collections.ObjectModel;
     using Moq;
-    using ThreadPilot.Models;
     using ThreadPilot.Services;
 
     public sealed class SystemTrayStatusUpdaterTests
@@ -15,10 +13,8 @@ namespace ThreadPilot.Core.Tests
 
             await updater.UpdateContextMenuAsync(harness.Tray.Object, Harness.PassThroughDispatcher);
 
-            harness.Tray.Verify(x => x.UpdatePowerPlans(It.IsAny<IEnumerable<PowerPlanModel>>(), It.IsAny<PowerPlanModel?>()), Times.Once);
             harness.Tray.Verify(x => x.UpdateProfiles(It.IsAny<IEnumerable<string>>()), Times.Once);
-            harness.Tray.Verify(x => x.UpdateSystemStatus("Balanced"), Times.Once);
-            harness.Tray.Verify(x => x.UpdateSystemStatus(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>()), Times.Never);
+            harness.Tray.Verify(x => x.UpdateSystemStatus(It.IsAny<double>(), It.IsAny<double>()), Times.Never);
         }
 
         [Fact]
@@ -31,25 +27,7 @@ namespace ThreadPilot.Core.Tests
             var insideDispatcher = false;
 
             harness.Tray
-                .Setup(x => x.UpdatePowerPlans(It.IsAny<IEnumerable<PowerPlanModel>>(), It.IsAny<PowerPlanModel?>()))
-                .Callback(() =>
-                {
-                    if (!insideDispatcher)
-                    {
-                        undispatchedTrayCalls++;
-                    }
-                });
-            harness.Tray
                 .Setup(x => x.UpdateProfiles(It.IsAny<IEnumerable<string>>()))
-                .Callback(() =>
-                {
-                    if (!insideDispatcher)
-                    {
-                        undispatchedTrayCalls++;
-                    }
-                });
-            harness.Tray
-                .Setup(x => x.UpdateSystemStatus(It.IsAny<string>()))
                 .Callback(() =>
                 {
                     if (!insideDispatcher)
@@ -75,7 +53,7 @@ namespace ThreadPilot.Core.Tests
             });
 
             Assert.Equal(0, undispatchedTrayCalls);
-            Assert.Equal(3, dispatchedCallCount);
+            Assert.Equal(1, dispatchedCallCount);
         }
 
         [Fact]
@@ -84,16 +62,11 @@ namespace ThreadPilot.Core.Tests
             var harness = new Harness();
             var updater = harness.CreateUpdater(performanceFactory: () => throw new InvalidOperationException("Performance service should not be resolved."));
 
-            var updated = await updater.UpdateStatusAsync(harness.Tray.Object, action =>
-            {
-                action();
-                return Task.CompletedTask;
-            });
+            var updated = await updater.UpdateStatusAsync(harness.Tray.Object, Harness.PassThroughDispatcher);
 
             Assert.True(updated);
             Assert.False(updater.ShouldRunPerformanceStatusUpdates);
-            harness.Tray.Verify(x => x.UpdateSystemStatus("Balanced"), Times.Once);
-            harness.Tray.Verify(x => x.UpdateSystemStatus(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>()), Times.Never);
+            harness.Tray.Verify(x => x.UpdateSystemStatus(It.IsAny<double>(), It.IsAny<double>()), Times.Never);
         }
 
         private sealed class Harness
@@ -106,30 +79,14 @@ namespace ThreadPilot.Core.Tests
 
             public Mock<ISystemTrayService> Tray { get; } = new(MockBehavior.Strict);
 
-            public Mock<IPowerPlanService> PowerPlan { get; } = new(MockBehavior.Strict);
-
             public Harness()
             {
-                var activePlan = new PowerPlanModel { Guid = "balanced", Name = "Balanced", IsActive = true };
-                this.PowerPlan
-                    .Setup(x => x.GetPowerPlansAsync())
-                    .ReturnsAsync(new ObservableCollection<PowerPlanModel> { activePlan });
-                this.PowerPlan
-                    .Setup(x => x.GetActivePowerPlan())
-                    .ReturnsAsync(activePlan);
-
-                this.Tray
-                    .Setup(x => x.UpdatePowerPlans(It.IsAny<IEnumerable<PowerPlanModel>>(), It.IsAny<PowerPlanModel?>()));
                 this.Tray
                     .Setup(x => x.UpdateProfiles(It.IsAny<IEnumerable<string>>()));
-                this.Tray
-                    .Setup(x => x.UpdateSystemStatus(It.IsAny<string>()));
             }
 
             public SystemTrayStatusUpdater CreateUpdater(Func<IPerformanceMonitoringService> performanceFactory) =>
-                new(
-                    this.PowerPlan.Object,
-                    new Lazy<IPerformanceMonitoringService>(performanceFactory));
+                new(new Lazy<IPerformanceMonitoringService>(performanceFactory));
         }
     }
 }

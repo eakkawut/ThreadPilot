@@ -12,6 +12,12 @@ All notable changes to this project are documented in this file.
 - Saved process rules can carry an efficiency mode and reapply it when the process starts, alongside the affinity, priority and memory priority actions they already support. Saving the current settings of a process captures its efficiency mode only when it is On or Off; System managed is the Windows default and is not worth persisting, though a rule can still be given it explicitly. Existing `persistent_rules.json` files stay readable, and rules written by this version stay readable by older builds, which ignore the new fields.
 - Requires Windows 10 version 1709 or later. On older builds the menu reports that the feature is unavailable instead of failing silently.
 
+### Removed
+
+- **Power plans are gone from ThreadPilot.** The Power Plans page, the process-to-power-plan association page and engine, the tray Power Plans submenu, the power-plan keyboard shortcuts, the power-plan notification type, the related settings, and the 86 bundled `.pow` files are all removed. ThreadPilot no longer calls `powercfg` and no longer reads or writes any power-plan state. Windows keeps whatever plan is active; changing it is now the operating system's business.
+- `ProcessMonitorConfiguration` and `Configuration/ProcessMonitorConfigurations.json` are removed with the association engine. Exported configuration bundles are now settings-only and carry schema version `3.0`; a bundle exported by an older build still imports, its rules section is ignored.
+- Four settings disappear from `settings.json`: the default power plan id and name, restore-default-on-exit, and the power-plan notification toggle. Existing files keep the fields harmlessly; nothing reads them.
+
 ### Fixed
 
 - Saved process rules are no longer lost when the rules file cannot be read. A transient lock from antivirus, backup or a sync client used to pin an empty rule set for the rest of the session, so the next save overwrote every saved rule. A file that cannot be parsed is now preserved alongside the original for recovery.
@@ -21,16 +27,18 @@ All notable changes to this project are documented in this file.
 - Closing the main window can no longer leave the window permanently unclosable when saving settings fails during shutdown.
 - The last few seconds of diagnostics before exit are no longer lost. Application shutdown now releases the service container, which is what flushes buffered log entries and stops the WMI watchers and native performance counters.
 - Stopping process monitoring during shutdown now actually stops it; disposal previously short-circuited itself and left the WMI watchers and the polling timer running.
-- The tray Power Plans submenu now shows the active plan after a plan change instead of keeping the checkmark on whichever plan was active at startup.
 - Per-core CPU readings work on systems with more than 64 logical processors by using the group-aware performance counter category, and a single unavailable core instance no longer clears the whole per-core view.
 - Autostart no longer removes the existing startup entry before confirming the replacement was created, and updating autostart settings no longer disables it first.
 - Notification delivery failures now retry as intended instead of being dropped.
 
 ### Changed
 
+- Process monitoring keeps doing the job that mattered: saved process rules still apply automatically when a matching process starts. `ProcessMonitorManagerService` now does only that, having lost the power-plan half of its responsibilities.
+- The Performance view's rule panel and its "create rule from hotspot" button now read and write **saved process rules** instead of power-plan associations, so the panel keeps working and creates an affinity and priority rule.
+- The tray status line shows CPU and memory only.
 - Tray menu, tray tooltip and monitoring-status updates are marshalled to the UI thread. These are Windows Forms controls that were previously mutated from WMI and timer threads.
 - Throttling, notification history, performance history and CPU counter state are guarded against concurrent access.
-- View models owned by the main window are released on close, including the power plan refresh timer and subscriptions to long-lived services.
+- View models owned by the main window are released on close, including their refresh timers and subscriptions to long-lived services.
 - Debug-logging state is cached instead of deep-cloning the settings model on every structured log call.
 - A failed CPU Set topology probe is retried after a short delay instead of disabling CPU Sets for the rest of the session.
 
@@ -38,7 +46,7 @@ All notable changes to this project are documented in this file.
 
 - No change to the elevation model, the administrator-required manifest, the protected-process denylist, the Realtime priority block or the High priority warning.
 - No change to how affinity, priority or memory priority are applied; the affinity apply pipeline and its fallback order are untouched.
-- Power plan behaviour is unchanged. The tray now listens to the existing power-plan-changed notification rather than polling, so no additional `powercfg` calls are introduced.
+- Efficiency mode is a per-process scheduling hint. It does not change process priority, which stays under its own control with its own guardrails.
 
 ### Notes
 

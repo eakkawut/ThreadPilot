@@ -825,30 +825,14 @@
                             </StackPanel>
                         </GroupBox>
 
-                        <GroupBox Header="{DynamicResource ProcessView_PowerPlanPending}" Margin="0,0,0,12">
+                        <GroupBox Header="{DynamicResource ProcessView_PendingSettings}" Margin="0,0,0,12">
                             <StackPanel Margin="8">
-                                <TextBlock Text="{DynamicResource ProcessView_SelectedPowerPlan}"
-                                           FontSize="{StaticResource ProcessFontSmall}"
-                                           FontWeight="SemiBold"
-                                           Margin="0,0,0,4"/>
-                                <ComboBox ItemsSource="{Binding PowerPlans}"
-                                          SelectedItem="{Binding SelectedPowerPlan, Mode=TwoWay}"
-                                          DisplayMemberPath="Name"
-                                          Margin="0,0,0,8"
-                                          ToolTip="{DynamicResource ProcessView_PowerPlanTooltip}"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <Button Grid.Column="0"
-                                            Command="{Binding SetPowerPlanCommand}"
-                                            Content="{DynamicResource ProcessView_SetPowerPlan}"
-                                            Padding="10,6"
-                                            ToolTip="{DynamicResource ProcessView_SetPowerPlanTooltip}"/>
-                                    <Button Grid.Column="2"
-                                            Command="{Binding QuickApplyAffinityAndPowerPlanCommand}"
+                                            Command="{Binding QuickApplyAffinityCommand}"
                                             Content="{DynamicResource ProcessView_ApplyPendingSettings}"
                                             Padding="10,6"
                                             IsEnabled="{Binding SelectedProcess, Converter={StaticResource NullToBoolConverter}}"

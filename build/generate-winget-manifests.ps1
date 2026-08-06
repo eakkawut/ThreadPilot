@@ -66,14 +66,13 @@ PackageName: ThreadPilot
 PackageUrl: https://github.com/PrimeBuild-pc/ThreadPilot
 License: AGPL-3.0-only
 LicenseUrl: https://github.com/PrimeBuild-pc/ThreadPilot/blob/main/LICENSE
-ShortDescription: Advanced Windows process and power plan manager.
-Description: ThreadPilot is a Process Lasso style utility for process affinity, priority, and power plan automation on Windows.
+ShortDescription: Advanced Windows process, affinity and priority manager.
+Description: ThreadPilot is a Process Lasso style utility for process affinity, priority, and rule-based automation on Windows.
 ReleaseNotesUrl: https://github.com/PrimeBuild-pc/ThreadPilot/releases/tag/$Tag
 Tags:
   - windows
   - process
-  - power-plan
-  - performance
+    - performance
 ManifestType: defaultLocale
 ManifestVersion: 1.5.0
 "@

@@ -19,14 +19,11 @@ namespace ThreadPilot.Services
 
         public static string PersistentRulesFilePath => Path.Combine(AppDataRoot, "persistent_rules.json");
 
-        public static string PowerPlansDirectory => Path.Combine(AppDataRoot, "Powerplans");
-
         public static void EnsureAppDataDirectories()
         {
             Directory.CreateDirectory(AppDataRoot);
             Directory.CreateDirectory(ProfilesDirectory);
             Directory.CreateDirectory(ConfigurationDirectory);
-            Directory.CreateDirectory(PowerPlansDirectory);
         }
     }
 }

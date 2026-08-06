@@ -12,19 +12,6 @@ namespace ThreadPilot.Core.Tests
     public sealed class SettingsViewModelThemeTests
     {
         [Fact]
-        public async Task Constructor_DefersPowerPlanLoadingUntilInitializeAsync()
-        {
-            var harness = new Harness();
-            var viewModel = harness.CreateViewModel();
-
-            harness.PowerPlans.Verify(service => service.GetPowerPlansAsync(), Times.Never);
-
-            await viewModel.InitializeAsync();
-
-            harness.PowerPlans.Verify(service => service.GetPowerPlansAsync(), Times.Once);
-        }
-
-        [Fact]
         public async Task ChangingTheme_AppliesThemeAndLogsVisibleActivityEntry()
         {
             var harness = new Harness();
@@ -226,10 +213,6 @@ namespace ThreadPilot.Core.Tests
 
             public Mock<IAutostartService> Autostart { get; } = new(MockBehavior.Loose);
 
-            public Mock<IPowerPlanService> PowerPlans { get; } = new(MockBehavior.Loose);
-
-            public Mock<IProcessPowerPlanAssociationService> Associations { get; } = new(MockBehavior.Loose);
-
             public Mock<IProcessMonitorManagerService> ProcessMonitorManager { get; } = new(MockBehavior.Loose);
 
             public Mock<IThemeService> Theme { get; } = new(MockBehavior.Loose);
@@ -257,18 +240,6 @@ namespace ThreadPilot.Core.Tests
                 this.Autostart
                     .Setup(service => service.CheckAutostartStatusAsync())
                     .ReturnsAsync(true);
-                this.PowerPlans
-                    .Setup(service => service.GetPowerPlansAsync())
-                    .ReturnsAsync(new ObservableCollection<PowerPlanModel>());
-                this.PowerPlans
-                    .Setup(service => service.GetCustomPowerPlansAsync())
-                    .ReturnsAsync(new ObservableCollection<PowerPlanModel>());
-                this.PowerPlans
-                    .Setup(service => service.GetActivePowerPlan())
-                    .ReturnsAsync((PowerPlanModel?)null);
-                this.Associations
-                    .Setup(service => service.GetDefaultPowerPlanAsync())
-                    .ReturnsAsync((string.Empty, string.Empty));
                 this.VersionProvider.SetupGet(service => service.DisplayVersion).Returns("v1.3.1");
                 this.VersionProvider.SetupGet(service => service.CurrentVersion).Returns(new SemanticVersion(1, 3, 1));
             }
@@ -279,8 +250,6 @@ namespace ThreadPilot.Core.Tests
                     this.SettingsService.Object,
                     this.Notifications.Object,
                     this.Autostart.Object,
-                    this.PowerPlans.Object,
-                    this.Associations.Object,
                     this.ProcessMonitorManager.Object,
                     this.Theme.Object,
                     this.Tray.Object,

@@ -78,7 +78,6 @@ namespace ThreadPilot.Models
             NotificationType.Success => "Success",
             NotificationType.Warning => "Warning",
             NotificationType.Error => "Error",
-            NotificationType.PowerPlanChange => "Power Plan",
             NotificationType.ProcessMonitoring => "Process Monitor",
             NotificationType.CpuAffinity => "CPU Affinity",
             _ => "Unknown",
@@ -95,7 +94,6 @@ namespace ThreadPilot.Models
         Success,
         Warning,
         Error,
-        PowerPlanChange,
         ProcessMonitoring,
         CpuAffinity,
     }

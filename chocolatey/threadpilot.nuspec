@@ -13,10 +13,10 @@
     <licenseUrl>https://github.com/PrimeBuild-pc/ThreadPilot/blob/main/LICENSE</licenseUrl>
     <iconUrl>https://raw.githubusercontent.com/PrimeBuild-pc/ThreadPilot/main/assets/icons/ico.ico</iconUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <description>Advanced Windows process and power plan manager with rules automation and performance controls.</description>
-    <summary>ThreadPilot process and power plan manager.</summary>
+    <description>Advanced Windows process manager with affinity, priority, rules automation and performance controls.</description>
+    <summary>ThreadPilot process, affinity and priority manager.</summary>
     <releaseNotes>https://github.com/PrimeBuild-pc/ThreadPilot/releases/tag/v1.5.2</releaseNotes>
-    <tags>threadpilot process powerplan performance windows</tags>
+    <tags>threadpilot process affinity priority performance windows</tags>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />

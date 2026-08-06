@@ -25,9 +25,7 @@ namespace ThreadPilot
         private const int SystemTrayUpdateMaxIntervalMs = 60000;
 
         private readonly ProcessViewModel processViewModel;
-        private readonly PowerPlanViewModel powerPlanViewModel;
         private readonly Lazy<PerformanceViewModel> performanceViewModelFactory;
-        private readonly ProcessPowerPlanAssociationViewModel associationViewModel;
         private readonly LogViewerViewModel logViewerViewModel;
         private readonly ISystemTrayService systemTrayService;
         private readonly ISystemTrayStatusUpdater systemTrayStatusUpdater;
@@ -35,7 +33,6 @@ namespace ThreadPilot
         private readonly INotificationService notificationService;
         private readonly IProcessMonitorService processMonitorService;
         private readonly IProcessMonitorManagerService processMonitorManagerService;
-        private readonly IProcessPowerPlanAssociationService processPowerPlanAssociationService;
         private readonly SettingsViewModel settingsViewModel;
         private readonly MainWindowViewModel mainWindowViewModel;
         private readonly SystemTweaksViewModel systemTweaksViewModel;
@@ -70,13 +67,10 @@ namespace ThreadPilot
         private TaskCompletionSource<MessageBoxResult>? unsavedSettingsDialogCompletionSource;
         private bool isSilentStartupMode;
         private bool showStartupMinimizedSuggestionOnReady;
-        private IPowerPlanService? trayPowerPlanService;
 
         public MainWindow(
             ProcessViewModel processViewModel,
-            PowerPlanViewModel powerPlanViewModel,
             Lazy<PerformanceViewModel> performanceViewModelFactory,
-            ProcessPowerPlanAssociationViewModel associationViewModel,
             LogViewerViewModel logViewerViewModel,
             ISystemTrayService systemTrayService,
             ISystemTrayStatusUpdater systemTrayStatusUpdater,
@@ -84,7 +78,6 @@ namespace ThreadPilot
             INotificationService notificationService,
             IProcessMonitorService processMonitorService,
             IProcessMonitorManagerService processMonitorManagerService,
-            IProcessPowerPlanAssociationService processPowerPlanAssociationService,
             SettingsViewModel settingsViewModel,
             MainWindowViewModel mainWindowViewModel,
             SystemTweaksViewModel systemTweaksViewModel,
@@ -109,9 +102,7 @@ namespace ThreadPilot
                 this.LogDebug($"Debug log file: {this.debugLogPath}");
 
                 this.processViewModel = processViewModel;
-                this.powerPlanViewModel = powerPlanViewModel;
                 this.performanceViewModelFactory = performanceViewModelFactory;
-                this.associationViewModel = associationViewModel;
                 this.logViewerViewModel = logViewerViewModel;
                 this.systemTrayService = systemTrayService;
                 this.systemTrayStatusUpdater = systemTrayStatusUpdater;
@@ -119,7 +110,6 @@ namespace ThreadPilot
                 this.notificationService = notificationService;
                 this.processMonitorService = processMonitorService;
                 this.processMonitorManagerService = processMonitorManagerService;
-                this.processPowerPlanAssociationService = processPowerPlanAssociationService;
                 this.settingsViewModel = settingsViewModel;
                 this.mainWindowViewModel = mainWindowViewModel;
                 this.systemTweaksViewModel = systemTweaksViewModel;
@@ -177,7 +167,6 @@ namespace ThreadPilot
             this.lastAppliedRefreshState = AppActivityState.TrayHidden;
             this.processViewModel.SetProcessViewActive(false);
             this.processViewModel.ApplyRefreshDecision(AppRefreshPolicy.Evaluate(AppActivityState.TrayHidden));
-            this.powerPlanViewModel.PauseAutoRefresh();
         }
 
         private void ConfigureDiagnosticsNavigation()

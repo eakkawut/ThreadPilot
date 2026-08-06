@@ -119,7 +119,6 @@ namespace ThreadPilot.Services
 
         public const string EfficiencyMode = "Efficiency Mode";
         public const string Rules = "Rules";
-        public const string PowerPlans = "Power Plans";
         public const string Settings = "Settings";
         public const string Tweaks = "Tweaks";
         public const string Optimization = "Optimization";
@@ -170,13 +169,6 @@ namespace ThreadPilot.Services
             {
                 return ActivityAuditCategories.Rules;
             }
-
-            if (action.StartsWith("PowerPlan", StringComparison.OrdinalIgnoreCase) ||
-                action.StartsWith("PowerPlans", StringComparison.OrdinalIgnoreCase))
-            {
-                return ActivityAuditCategories.PowerPlans;
-            }
-
             if (action.StartsWith("Theme", StringComparison.OrdinalIgnoreCase) ||
                 action.StartsWith("Settings", StringComparison.OrdinalIgnoreCase) ||
                 action.Contains("Configuration", StringComparison.OrdinalIgnoreCase))

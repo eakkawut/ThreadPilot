@@ -20,7 +20,6 @@ namespace ThreadPilot.Core.Tests
             harness.Performance.Verify(x => x.GetSystemMetricsAsync(It.IsAny<bool>()), Times.Never);
             harness.Performance.Verify(x => x.GetTopCpuProcessesAsync(It.IsAny<int>()), Times.Never);
             harness.Performance.Verify(x => x.GetTopMemoryProcessesAsync(It.IsAny<int>()), Times.Never);
-            harness.PowerPlan.Verify(x => x.GetActivePowerPlan(), Times.Never);
         }
 
         [Fact]
@@ -35,7 +34,6 @@ namespace ThreadPilot.Core.Tests
             harness.Performance.Verify(x => x.GetHistoricalDataAsync(TimeSpan.FromHours(1)), Times.Once);
             harness.Performance.Verify(x => x.GetTopCpuProcessesAsync(25), Times.Once);
             harness.Performance.Verify(x => x.GetTopMemoryProcessesAsync(25), Times.Once);
-            harness.PowerPlan.Verify(x => x.GetActivePowerPlan(), Times.Once);
             harness.Performance.Verify(x => x.StartMonitoringAsync(), Times.Never);
             Assert.False(viewModel.IsMonitoring);
             Assert.Empty(await harness.Audit.GetEntriesAsync());
@@ -174,9 +172,9 @@ namespace ThreadPilot.Core.Tests
 
             public Mock<IProcessService> Process { get; } = new(MockBehavior.Strict);
 
-            public Mock<IProcessPowerPlanAssociationService> Associations { get; } = new(MockBehavior.Strict);
+            public Mock<IPersistentProcessRuleStore> RuleStore { get; } = new(MockBehavior.Strict);
 
-            public Mock<IPowerPlanService> PowerPlan { get; } = new(MockBehavior.Strict);
+            public Mock<IProcessRuleCreationService> RuleCreation { get; } = new(MockBehavior.Strict);
 
             public Mock<IProcessMonitorManagerService> ProcessMonitorManager { get; } = new(MockBehavior.Strict);
 
@@ -230,21 +228,17 @@ namespace ThreadPilot.Core.Tests
                     .Setup(x => x.ClearHistoricalDataAsync())
                     .Returns(Task.CompletedTask);
 
-                this.Associations
-                    .Setup(x => x.GetAssociationsAsync())
-                    .ReturnsAsync(Array.Empty<ProcessPowerPlanAssociation>());
-
-                this.PowerPlan
-                    .Setup(x => x.GetActivePowerPlan())
-                    .ReturnsAsync(new PowerPlanModel { Guid = "balanced", Name = "Balanced" });
+                this.RuleStore
+                    .Setup(x => x.LoadAsync())
+                    .ReturnsAsync(Array.Empty<PersistentProcessRule>());
             }
 
             public PerformanceViewModel CreateViewModel() =>
                 new(
                     this.Performance.Object,
                     this.Process.Object,
-                    this.Associations.Object,
-                    this.PowerPlan.Object,
+                    this.RuleStore.Object,
+                    this.RuleCreation.Object,
                     this.ProcessMonitorManager.Object,
                     this.SystemTweaks.Object,
                     NullLogger<PerformanceViewModel>.Instance,

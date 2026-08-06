@@ -86,8 +86,6 @@ namespace ThreadPilot.Services
             services.AddSingleton<ProcessFilterService>();
             services.AddSingleton<IVirtualizedProcessService, VirtualizedProcessService>();
             services.AddSingleton<IConditionalProfileService, ConditionalProfileService>();
-            services.AddSingleton<IPowerPlanService, PowerPlanService>();
-            services.AddSingleton<PowerPlanTransitionGate>();
             services.AddSingleton<ICpuTopologyService, CpuTopologyService>();
             services.AddSingleton<ICpuTopologyProvider, WindowsCpuTopologyProvider>();
             services.AddSingleton<CpuSelectionMigrationService>();
@@ -110,7 +108,6 @@ namespace ThreadPilot.Services
         {
             // Process monitoring services
             services.AddSingleton<IProcessMonitorService, ProcessMonitorService>();
-            services.AddSingleton<IProcessPowerPlanAssociationService, ProcessPowerPlanAssociationService>();
             services.AddSingleton<IProcessMonitorManagerService, ProcessMonitorManagerService>();
 
             // Performance monitoring services
@@ -160,8 +157,6 @@ namespace ThreadPilot.Services
             // ViewModels - ProcessViewModel as Singleton to share state across views, others as Transient
             services.AddSingleton<ProcessViewModel>();
             services.AddSingleton<MasksViewModel>();
-            services.AddTransient<PowerPlanViewModel>();
-            services.AddTransient<ProcessPowerPlanAssociationViewModel>();
             services.AddTransient<SettingsViewModel>();
             services.AddTransient<MainWindowViewModel>();
             services.AddTransient<PerformanceViewModel>();
@@ -187,7 +182,6 @@ namespace ThreadPilot.Services
                 var coreServices = new[]
                 {
                     typeof(IProcessService),
-                    typeof(IPowerPlanService),
                     typeof(ICpuTopologyService),
                     typeof(IEnhancedLoggingService),
                     typeof(IActivityAuditService),
