@@ -18,6 +18,7 @@ namespace ThreadPilot.Services
             ProcessModel process,
             IReadOnlyList<bool>? currentCoreSelection,
             ProcessMemoryPriority? currentMemoryPriority,
+            ProcessEfficiencyMode? currentEfficiencyMode = null,
             CancellationToken cancellationToken = default);
     }
 
@@ -30,6 +31,8 @@ namespace ThreadPilot.Services
         public ProcessPriorityClass? Priority { get; init; }
 
         public ProcessMemoryPriority? MemoryPriority { get; init; }
+
+        public ProcessEfficiencyMode? EfficiencyMode { get; init; }
     }
 
     public sealed record ProcessRuleCreationResult
@@ -86,6 +89,7 @@ namespace ThreadPilot.Services
             ProcessModel process,
             IReadOnlyList<bool>? currentCoreSelection,
             ProcessMemoryPriority? currentMemoryPriority,
+            ProcessEfficiencyMode? currentEfficiencyMode = null,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(process);
@@ -96,6 +100,9 @@ namespace ThreadPilot.Services
                     ? process.Priority
                     : null,
                 MemoryPriority = currentMemoryPriority,
+                EfficiencyMode = ShouldCaptureCurrentEfficiencyMode(currentEfficiencyMode)
+                    ? currentEfficiencyMode
+                    : null,
             };
 
             var affinityPayload = currentCoreSelection == null
@@ -167,9 +174,11 @@ namespace ThreadPilot.Services
                 LegacyAffinityMask = HasSelectionPayload(payload.CpuSelection) ? null : payload.LegacyAffinityMask,
                 Priority = payload.Priority,
                 MemoryPriority = payload.MemoryPriority,
+                EfficiencyMode = payload.EfficiencyMode,
                 ApplyAffinityOnStart = HasSelectionPayload(payload.CpuSelection) || payload.LegacyAffinityMask.HasValue,
                 ApplyPriorityOnStart = payload.Priority.HasValue,
                 ApplyMemoryPriorityOnStart = payload.MemoryPriority.HasValue,
+                ApplyEfficiencyModeOnStart = payload.EfficiencyMode.HasValue,
                 CreatedAt = existing?.CreatedAt ?? now,
                 UpdatedAt = now,
                 Description = RuleDescription,
@@ -254,11 +263,15 @@ namespace ThreadPilot.Services
                 or ProcessPriorityClass.AboveNormal
                 or ProcessPriorityClass.High;
 
+        private static bool ShouldCaptureCurrentEfficiencyMode(ProcessEfficiencyMode? mode) =>
+            mode is ProcessEfficiencyMode.Enabled or ProcessEfficiencyMode.Disabled;
+
         private static bool HasActionablePayload(ProcessRuleCreationPayload payload) =>
             HasSelectionPayload(payload.CpuSelection) ||
             payload.LegacyAffinityMask.HasValue ||
             payload.Priority.HasValue ||
-            payload.MemoryPriority.HasValue;
+            payload.MemoryPriority.HasValue ||
+            payload.EfficiencyMode.HasValue;
 
         private static bool HasSelectionPayload(CpuSelection? selection) =>
             selection != null &&

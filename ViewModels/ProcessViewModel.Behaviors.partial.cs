@@ -779,7 +779,8 @@ namespace ThreadPilot.ViewModels
             var result = await this.processRuleCreationService.SaveCurrentSettingsAsRuleAsync(
                 targetProcess,
                 currentCoreSelection,
-                this.SelectedProcessSummary.MemoryPriority);
+                this.SelectedProcessSummary.MemoryPriority,
+                this.SelectedProcessSummary.EfficiencyMode);
 
             this.ApplyRuleCreationResultStatus(result);
             await this.LogUserActionAsync(
@@ -840,7 +841,8 @@ namespace ThreadPilot.ViewModels
                 ? await this.processRuleCreationService.SaveCurrentSettingsAsRuleAsync(
                     process,
                     pendingSelection,
-                    currentMemoryPriority: null)
+                    currentMemoryPriority: null,
+                    currentEfficiencyMode: null)
                 : await this.processRuleCreationService.SaveRuleAsync(
                     process,
                     new ProcessRuleCreationPayload

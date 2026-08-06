@@ -26,11 +26,15 @@ namespace ThreadPilot.Models
 
         public ProcessMemoryPriority? MemoryPriority { get; init; }
 
+        public ProcessEfficiencyMode? EfficiencyMode { get; init; }
+
         public bool ApplyAffinityOnStart { get; init; }
 
         public bool ApplyPriorityOnStart { get; init; }
 
         public bool ApplyMemoryPriorityOnStart { get; init; }
+
+        public bool ApplyEfficiencyModeOnStart { get; init; }
 
         public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 
@@ -64,6 +68,8 @@ namespace ThreadPilot.Models
         public string? PriorityVerificationPhase { get; init; }
 
         public bool MemoryPriorityApplied { get; init; }
+
+        public bool EfficiencyModeApplied { get; init; }
 
         public string? ErrorCode { get; init; }
 

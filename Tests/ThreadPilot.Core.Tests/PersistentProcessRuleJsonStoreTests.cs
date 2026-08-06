@@ -39,9 +39,11 @@ namespace ThreadPilot.Core.Tests
                 LegacyAffinityMask = 3,
                 Priority = ProcessPriorityClass.AboveNormal,
                 MemoryPriority = ProcessMemoryPriority.BelowNormal,
+                EfficiencyMode = ProcessEfficiencyMode.Enabled,
                 ApplyAffinityOnStart = true,
                 ApplyPriorityOnStart = true,
                 ApplyMemoryPriorityOnStart = true,
+                ApplyEfficiencyModeOnStart = true,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 Description = ProcessOperationUserMessages.PersistentRulesDescription,
@@ -59,6 +61,8 @@ namespace ThreadPilot.Core.Tests
                 Assert.Equal(ProcessPriorityClass.AboveNormal, loadedRule.Priority);
                 Assert.Equal(ProcessMemoryPriority.BelowNormal, loadedRule.MemoryPriority);
                 Assert.True(loadedRule.ApplyMemoryPriorityOnStart);
+                Assert.Equal(ProcessEfficiencyMode.Enabled, loadedRule.EfficiencyMode);
+                Assert.True(loadedRule.ApplyEfficiencyModeOnStart);
                 Assert.NotNull(loadedRule.CpuSelection);
                 Assert.Equal(0, loadedRule.CpuSelection.GlobalLogicalProcessorIndexes.Single());
             }

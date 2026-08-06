@@ -138,6 +138,104 @@ namespace ThreadPilot.Core.Tests
                 Times.Once);
         }
 
+        [Theory]
+        [InlineData(ProcessEfficiencyMode.Enabled)]
+        [InlineData(ProcessEfficiencyMode.Disabled)]
+        [InlineData(ProcessEfficiencyMode.SystemManaged)]
+        public async Task ApplyMatchingRulesAsync_WithEfficiencyMode_AppliesEfficiencyMode(ProcessEfficiencyMode mode)
+        {
+            var rule = CreateRule(efficiencyMode: mode, applyEfficiencyMode: true);
+            var efficiencyModeService = CreateEfficiencyModeService();
+            var engine = CreateEngine(
+                [rule],
+                CreateAffinityService().Object,
+                CreateProcessService().Object,
+                CreateMemoryPriorityService().Object,
+                efficiencyModeService.Object);
+            var process = CreateProcess();
+
+            var result = Assert.Single(await engine.ApplyMatchingRulesAsync(process));
+
+            Assert.True(result.Success);
+            Assert.True(result.EfficiencyModeApplied);
+            efficiencyModeService.Verify(s => s.SetEfficiencyModeAsync(process, mode), Times.Once);
+        }
+
+        [Fact]
+        public async Task ApplyMatchingRulesAsync_WithEfficiencyModeFlagButNoValue_ReturnsControlledFailure()
+        {
+            var rule = CreateRule(applyEfficiencyMode: true);
+            var efficiencyModeService = CreateEfficiencyModeService();
+            var engine = CreateEngine(
+                [rule],
+                CreateAffinityService().Object,
+                CreateProcessService().Object,
+                CreateMemoryPriorityService().Object,
+                efficiencyModeService.Object);
+
+            var result = Assert.Single(await engine.ApplyMatchingRulesAsync(CreateProcess()));
+
+            Assert.False(result.Success);
+            Assert.False(result.EfficiencyModeApplied);
+            Assert.Equal("PersistentRuleMissingEfficiencyMode", result.ErrorCode);
+            efficiencyModeService.Verify(
+                s => s.SetEfficiencyModeAsync(It.IsAny<ProcessModel>(), It.IsAny<ProcessEfficiencyMode>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task ApplyMatchingRulesAsync_WithEfficiencyModeAccessDenied_PropagatesAccessDeniedResult()
+        {
+            var rule = CreateRule(efficiencyMode: ProcessEfficiencyMode.Enabled, applyEfficiencyMode: true);
+            var efficiencyModeService = CreateEfficiencyModeService(ProcessOperationResult.Failed(
+                AffinityApplyErrorCodes.AccessDenied,
+                ProcessOperationUserMessages.AccessDenied,
+                "Access is denied.",
+                isAccessDenied: true));
+            var engine = CreateEngine(
+                [rule],
+                CreateAffinityService().Object,
+                CreateProcessService().Object,
+                CreateMemoryPriorityService().Object,
+                efficiencyModeService.Object);
+
+            var result = Assert.Single(await engine.ApplyMatchingRulesAsync(CreateProcess()));
+
+            Assert.False(result.Success);
+            Assert.False(result.EfficiencyModeApplied);
+            Assert.True(result.IsAccessDenied);
+            Assert.Equal(AffinityApplyErrorCodes.AccessDenied, result.ErrorCode);
+            Assert.Equal(ProcessOperationUserMessages.AccessDenied, result.UserMessage);
+        }
+
+        [Fact]
+        public async Task ApplyMatchingRulesAsync_WithEveryAction_AppliesAllFlags()
+        {
+            var rule = CreateRule(
+                legacyAffinityMask: 3,
+                priority: ProcessPriorityClass.AboveNormal,
+                memoryPriority: ProcessMemoryPriority.BelowNormal,
+                efficiencyMode: ProcessEfficiencyMode.Enabled,
+                applyAffinity: true,
+                applyPriority: true,
+                applyMemoryPriority: true,
+                applyEfficiencyMode: true);
+            var engine = CreateEngine(
+                [rule],
+                CreateAffinityService().Object,
+                CreateProcessService().Object,
+                CreateMemoryPriorityService().Object,
+                CreateEfficiencyModeService().Object);
+
+            var result = Assert.Single(await engine.ApplyMatchingRulesAsync(CreateProcess()));
+
+            Assert.True(result.Success);
+            Assert.True(result.AffinityApplied);
+            Assert.True(result.PriorityApplied);
+            Assert.True(result.MemoryPriorityApplied);
+            Assert.True(result.EfficiencyModeApplied);
+        }
+
         [Fact]
         public async Task ApplyMatchingRulesAsync_WithRealtimePriority_ReturnsControlledFailure()
         {
@@ -451,13 +549,15 @@ namespace ThreadPilot.Core.Tests
             IReadOnlyList<PersistentProcessRule> rules,
             IAffinityApplyService affinityApplyService,
             IProcessService processService,
-            IProcessMemoryPriorityService memoryPriorityService) =>
+            IProcessMemoryPriorityService memoryPriorityService,
+            IProcessEfficiencyModeService? efficiencyModeService = null) =>
             new(
                 new FakePersistentProcessRuleStore(rules),
                 new PersistentProcessRuleMatcher(),
                 affinityApplyService,
                 processService,
                 memoryPriorityService,
+                efficiencyModeService ?? CreateEfficiencyModeService().Object,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<PersistentRulesEngine>.Instance);
 
         private static Mock<IAffinityApplyService> CreateAffinityService(AffinityApplyResult? result = null)
@@ -504,15 +604,28 @@ namespace ThreadPilot.Core.Tests
             return mock;
         }
 
+        private static Mock<IProcessEfficiencyModeService> CreateEfficiencyModeService(ProcessOperationResult? result = null)
+        {
+            var mock = new Mock<IProcessEfficiencyModeService>(MockBehavior.Strict);
+            mock
+                .Setup(s => s.SetEfficiencyModeAsync(It.IsAny<ProcessModel>(), It.IsAny<ProcessEfficiencyMode>()))
+                .ReturnsAsync(result ?? ProcessOperationResult.Succeeded(
+                    "Efficiency mode applied.",
+                    "Efficiency mode applied in test."));
+            return mock;
+        }
+
         private static PersistentProcessRule CreateRule(
             string id = "rule",
             CpuSelection? cpuSelection = null,
             long? legacyAffinityMask = null,
             ProcessPriorityClass? priority = null,
             ProcessMemoryPriority? memoryPriority = null,
+            ProcessEfficiencyMode? efficiencyMode = null,
             bool applyAffinity = false,
             bool applyPriority = false,
-            bool applyMemoryPriority = false) =>
+            bool applyMemoryPriority = false,
+            bool applyEfficiencyMode = false) =>
             new()
             {
                 Id = id,
@@ -523,9 +636,11 @@ namespace ThreadPilot.Core.Tests
                 LegacyAffinityMask = legacyAffinityMask,
                 Priority = priority,
                 MemoryPriority = memoryPriority,
+                EfficiencyMode = efficiencyMode,
                 ApplyAffinityOnStart = applyAffinity,
                 ApplyPriorityOnStart = applyPriority,
                 ApplyMemoryPriorityOnStart = applyMemoryPriority,
+                ApplyEfficiencyModeOnStart = applyEfficiencyMode,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
             };

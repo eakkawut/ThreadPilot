@@ -305,6 +305,60 @@ namespace ThreadPilot.Core.Tests
             Assert.True(rule.ApplyMemoryPriorityOnStart);
         }
 
+        [Theory]
+        [InlineData(ProcessEfficiencyMode.Enabled)]
+        [InlineData(ProcessEfficiencyMode.Disabled)]
+        public async Task SaveCurrentSettingsAsRuleAsync_SavesEfficiencyModeWhenItIsNotTheWindowsDefault(ProcessEfficiencyMode mode)
+        {
+            var store = new CapturingRuleStore();
+            var service = CreateService(store);
+
+            await service.SaveCurrentSettingsAsRuleAsync(
+                CreateProcess(priority: ProcessPriorityClass.RealTime, affinity: 0),
+                currentCoreSelection: null,
+                currentMemoryPriority: null,
+                currentEfficiencyMode: mode);
+
+            var rule = Assert.Single(store.SavedRules);
+            Assert.Equal(mode, rule.EfficiencyMode);
+            Assert.True(rule.ApplyEfficiencyModeOnStart);
+        }
+
+        [Fact]
+        public async Task SaveCurrentSettingsAsRuleAsync_DoesNotCaptureSystemManagedEfficiencyMode()
+        {
+            var store = new CapturingRuleStore();
+            var service = CreateService(store);
+
+            var result = await service.SaveCurrentSettingsAsRuleAsync(
+                CreateProcess(priority: ProcessPriorityClass.RealTime, affinity: 0),
+                currentCoreSelection: [],
+                currentMemoryPriority: null,
+                currentEfficiencyMode: ProcessEfficiencyMode.SystemManaged);
+
+            Assert.False(result.Success);
+            Assert.Empty(store.SavedRules);
+        }
+
+        [Fact]
+        public async Task SaveRuleAsync_HonoursAnExplicitSystemManagedEfficiencyMode()
+        {
+            var store = new CapturingRuleStore();
+            var service = CreateService(store);
+
+            var result = await service.SaveRuleAsync(
+                CreateProcess(priority: ProcessPriorityClass.Normal, affinity: 0),
+                new ProcessRuleCreationPayload
+                {
+                    EfficiencyMode = ProcessEfficiencyMode.SystemManaged,
+                });
+
+            Assert.True(result.Success);
+            var rule = Assert.Single(store.SavedRules);
+            Assert.Equal(ProcessEfficiencyMode.SystemManaged, rule.EfficiencyMode);
+            Assert.True(rule.ApplyEfficiencyModeOnStart);
+        }
+
         [Fact]
         public async Task SaveCurrentSettingsAsRuleAsync_ReturnsControlledFailureWhenNoActionablePayloadExists()
         {

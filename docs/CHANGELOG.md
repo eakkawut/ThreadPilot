@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file.
 - Efficiency mode for a selected process, from the process context menu. This is the same Windows EcoQoS throttling that Task Manager exposes as "Efficiency mode": the process is scheduled on efficient cores where the hardware has them and is capped to a lower operating point, which lowers power draw and heat for background work.
 - Three states are offered rather than a toggle, because the underlying Windows API distinguishes them. **On** requests EcoQoS. **Off** opts the process out, keeping it at high performance even when Windows would otherwise throttle it. **System managed** returns the process to the default, where Windows decides.
 - The selected-process summary now reports the current efficiency mode, and every change is recorded in the activity audit under its own Efficiency Mode category.
+- Saved process rules can carry an efficiency mode and reapply it when the process starts, alongside the affinity, priority and memory priority actions they already support. Saving the current settings of a process captures its efficiency mode only when it is On or Off; System managed is the Windows default and is not worth persisting, though a rule can still be given it explicitly. Existing `persistent_rules.json` files stay readable, and rules written by this version stay readable by older builds, which ignore the new fields.
 - Requires Windows 10 version 1709 or later. On older builds the menu reports that the feature is unavailable instead of failing silently.
 
 ### Fixed

@@ -19,8 +19,10 @@ namespace ThreadPilot.Services
     {
         private const string MissingAffinityErrorCode = "PersistentRuleMissingAffinity";
         private const string MissingMemoryPriorityErrorCode = "PersistentRuleMissingMemoryPriority";
+        private const string MissingEfficiencyModeErrorCode = "PersistentRuleMissingEfficiencyMode";
         private const string MissingPriorityErrorCode = "PersistentRuleMissingPriority";
         private const string MemoryPriorityApplyFailedErrorCode = "MemoryPriorityApplyFailed";
+        private const string EfficiencyModeApplyFailedErrorCode = "EfficiencyModeApplyFailed";
         private const string NoActionsErrorCode = "PersistentRuleNoActions";
         private const string PriorityApplyFailedErrorCode = "PriorityApplyFailed";
         private const string PriorityNotObservedErrorCode = "PriorityNotObserved";
@@ -32,6 +34,7 @@ namespace ThreadPilot.Services
         private readonly IAffinityApplyService affinityApplyService;
         private readonly IProcessService processService;
         private readonly IProcessMemoryPriorityService memoryPriorityService;
+        private readonly IProcessEfficiencyModeService efficiencyModeService;
         private readonly ILogger<PersistentRulesEngine> logger;
 
         public PersistentRulesEngine(
@@ -40,6 +43,7 @@ namespace ThreadPilot.Services
             IAffinityApplyService affinityApplyService,
             IProcessService processService,
             IProcessMemoryPriorityService memoryPriorityService,
+            IProcessEfficiencyModeService efficiencyModeService,
             ILogger<PersistentRulesEngine> logger)
         {
             this.ruleStore = ruleStore ?? throw new ArgumentNullException(nameof(ruleStore));
@@ -47,6 +51,7 @@ namespace ThreadPilot.Services
             this.affinityApplyService = affinityApplyService ?? throw new ArgumentNullException(nameof(affinityApplyService));
             this.processService = processService ?? throw new ArgumentNullException(nameof(processService));
             this.memoryPriorityService = memoryPriorityService ?? throw new ArgumentNullException(nameof(memoryPriorityService));
+            this.efficiencyModeService = efficiencyModeService ?? throw new ArgumentNullException(nameof(efficiencyModeService));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -79,7 +84,7 @@ namespace ThreadPilot.Services
             var result = CreateSuccessResult(rule, process);
             var success = true;
 
-            if (!rule.ApplyAffinityOnStart && !rule.ApplyPriorityOnStart && !rule.ApplyMemoryPriorityOnStart)
+            if (!rule.ApplyAffinityOnStart && !rule.ApplyPriorityOnStart && !rule.ApplyMemoryPriorityOnStart && !rule.ApplyEfficiencyModeOnStart)
             {
                 return MarkRuleConfigurationFailure(
                     result,
@@ -172,11 +177,66 @@ namespace ThreadPilot.Services
                 }
             }
 
+            if (rule.ApplyEfficiencyModeOnStart && !result.IsProcessExited)
+            {
+                if (!rule.EfficiencyMode.HasValue)
+                {
+                    success = false;
+                    result = MarkRuleConfigurationFailure(
+                        result,
+                        rule,
+                        MissingEfficiencyModeErrorCode,
+                        "This saved rule has no efficiency mode value to apply.");
+                }
+                else
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var efficiencyModeResult = await this.efficiencyModeService
+                        .SetEfficiencyModeAsync(process, rule.EfficiencyMode.Value)
+                        .ConfigureAwait(false);
+                    if (efficiencyModeResult.Success)
+                    {
+                        result = result with { EfficiencyModeApplied = true };
+                    }
+                    else
+                    {
+                        success = false;
+                        result = this.MergeEfficiencyModeFailure(result, efficiencyModeResult);
+                    }
+                }
+            }
+
             return result with
             {
                 Success = success,
                 UserMessage = success ? "Persistent rule applied." : result.UserMessage,
                 TechnicalMessage = success ? $"Persistent rule '{rule.Name}' applied to process {process.Name}." : result.TechnicalMessage,
+            };
+        }
+
+        private PersistentRuleApplyResult MergeEfficiencyModeFailure(
+            PersistentRuleApplyResult result,
+            ProcessOperationResult efficiencyModeResult)
+        {
+            this.logger.LogWarning(
+                "Persistent rule efficiency mode apply failed for rule {RuleId} on process {ProcessName} (PID: {ProcessId}): {Message}",
+                result.RuleId,
+                result.ProcessName,
+                result.ProcessId,
+                efficiencyModeResult.TechnicalMessage);
+
+            return result with
+            {
+                ErrorCode = string.IsNullOrWhiteSpace(efficiencyModeResult.ErrorCode)
+                    ? EfficiencyModeApplyFailedErrorCode
+                    : efficiencyModeResult.ErrorCode,
+                UserMessage = string.IsNullOrWhiteSpace(efficiencyModeResult.UserMessage)
+                    ? "ThreadPilot could not apply the saved efficiency mode rule."
+                    : efficiencyModeResult.UserMessage,
+                TechnicalMessage = efficiencyModeResult.TechnicalMessage,
+                IsAccessDenied = result.IsAccessDenied || efficiencyModeResult.IsAccessDenied,
+                IsAntiCheatLikely = result.IsAntiCheatLikely || efficiencyModeResult.IsAntiCheatLikely,
+                IsProcessExited = result.IsProcessExited || efficiencyModeResult.IsProcessExited,
             };
         }
 
