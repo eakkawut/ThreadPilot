@@ -116,6 +116,8 @@ namespace ThreadPilot.Services
         public const string Affinity = "Affinity";
         public const string Priority = "Priority";
         public const string MemoryPriority = "Memory Priority";
+
+        public const string EfficiencyMode = "Efficiency Mode";
         public const string Rules = "Rules";
         public const string PowerPlans = "Power Plans";
         public const string Settings = "Settings";
@@ -156,6 +158,11 @@ namespace ThreadPilot.Services
             if (action.StartsWith("ProcessMemoryPriority", StringComparison.OrdinalIgnoreCase))
             {
                 return ActivityAuditCategories.MemoryPriority;
+            }
+
+            if (action.StartsWith("ProcessEfficiencyMode", StringComparison.OrdinalIgnoreCase))
+            {
+                return ActivityAuditCategories.EfficiencyMode;
             }
 
             if (action.StartsWith("PersistentRule", StringComparison.OrdinalIgnoreCase) ||

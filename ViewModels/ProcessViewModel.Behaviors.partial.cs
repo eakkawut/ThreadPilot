@@ -1499,6 +1499,18 @@ namespace ThreadPilot.ViewModels
             this.SetContextMemoryPriorityAsync(process, ProcessMemoryPriority.Normal);
 
         [RelayCommand]
+        private Task EnableContextEfficiencyMode(ProcessModel? process) =>
+            this.SetContextEfficiencyModeAsync(process, ProcessEfficiencyMode.Enabled);
+
+        [RelayCommand]
+        private Task DisableContextEfficiencyMode(ProcessModel? process) =>
+            this.SetContextEfficiencyModeAsync(process, ProcessEfficiencyMode.Disabled);
+
+        [RelayCommand]
+        private Task ResetContextEfficiencyMode(ProcessModel? process) =>
+            this.SetContextEfficiencyModeAsync(process, ProcessEfficiencyMode.SystemManaged);
+
+        [RelayCommand]
         private async Task ClearContextCpuSets(ProcessModel? process)
         {
             if (process == null)
@@ -1757,6 +1769,56 @@ namespace ThreadPilot.ViewModels
                     "ProcessMemoryPriorityFailed",
                     message,
                     $"Process: {process.Name}, PID: {process.ProcessId}, Priority: {priority}");
+                await this.UpdateSelectedProcessSummaryAsync(process);
+            }
+        }
+
+        private async Task SetContextEfficiencyModeAsync(ProcessModel? process, ProcessEfficiencyMode mode)
+        {
+            if (process == null)
+            {
+                return;
+            }
+
+            if (this.efficiencyModeService == null)
+            {
+                this.SetContextError("Efficiency mode is unavailable on this system.");
+                await this.UpdateSelectedProcessSummaryAsync(process);
+                return;
+            }
+
+            try
+            {
+                var result = await this.efficiencyModeService.SetEfficiencyModeAsync(process, mode);
+                if (!result.Success)
+                {
+                    var message = string.IsNullOrWhiteSpace(result.UserMessage)
+                        ? ProcessOperationUserMessages.AccessDenied
+                        : result.UserMessage;
+                    this.SetContextError(message);
+                    await this.LogUserActionAsync(
+                        "ProcessEfficiencyModeFailed",
+                        message,
+                        $"Process: {process.Name}, PID: {process.ProcessId}, Mode: {mode}");
+                    await this.UpdateSelectedProcessSummaryAsync(process);
+                    return;
+                }
+
+                this.SetStatus($"Efficiency mode applied successfully to {process.Name}: {mode}.", false);
+                await this.LogUserActionAsync(
+                    "ProcessEfficiencyModeChanged",
+                    $"Efficiency mode changed for {process.Name}: {mode}",
+                    $"PID: {process.ProcessId}");
+                await this.UpdateSelectedProcessSummaryAsync(process);
+            }
+            catch (Exception ex)
+            {
+                var message = MapProcessOperationException(ex);
+                this.SetContextError(message);
+                await this.LogUserActionAsync(
+                    "ProcessEfficiencyModeFailed",
+                    message,
+                    $"Process: {process.Name}, PID: {process.ProcessId}, Mode: {mode}");
                 await this.UpdateSelectedProcessSummaryAsync(process);
             }
         }

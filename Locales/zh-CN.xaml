@@ -331,6 +331,7 @@
     <sys:String x:Key="ProcessSummary_MemoryUnavailable">内存: 不可用</sys:String>
     <sys:String x:Key="ProcessSummary_CpuPriorityUnavailable">CPU 优先级: 不可用</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityUnavailable">内存优先级不可用</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeUnavailable">效率模式不可用</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityUnavailable">关联性: 不可用</sys:String>
     <sys:String x:Key="ProcessSummary_NoSavedRule">无已保存规则</sys:String>
     <sys:String x:Key="ProcessSummary_NoRecentAction">暂无最近的 ThreadPilot 操作</sys:String>
@@ -342,6 +343,10 @@
     <sys:String x:Key="ProcessSummary_CpuPriorityFormat">CPU 优先级: {0}</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityLegacyFormat">关联性: 旧版掩码 0x{0:X}</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityFormat">内存优先级: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeFormat">效率模式: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOn">开启</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOff">关闭</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeSystemManaged">系统管理</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleFallback">已保存规则</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleExistsFormat">存在已保存规则: {0}</sys:String>
     
@@ -365,6 +370,10 @@
     <sys:String x:Key="ProcessView_Rules">规则</sys:String>
     <sys:String x:Key="ProcessView_Name">名称</sys:String>
     <sys:String x:Key="ProcessView_SetMemoryPriority">设置内存优先级</sys:String>
+    <sys:String x:Key="ProcessView_SetEfficiencyMode">设置效率模式</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOn">开启</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOff">关闭</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeSystemManaged">系统管理</sys:String>
     <sys:String x:Key="ProcessView_PriorityVeryLow">极低</sys:String>
     <sys:String x:Key="ProcessView_PriorityMedium">中</sys:String>
     <sys:String x:Key="ProcessView_RefreshInfo">刷新进程信息</sys:String>

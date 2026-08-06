@@ -2,7 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased - Reliability, lifecycle and threading hardening
+## Unreleased
+
+### Added
+
+- Efficiency mode for a selected process, from the process context menu. This is the same Windows EcoQoS throttling that Task Manager exposes as "Efficiency mode": the process is scheduled on efficient cores where the hardware has them and is capped to a lower operating point, which lowers power draw and heat for background work.
+- Three states are offered rather than a toggle, because the underlying Windows API distinguishes them. **On** requests EcoQoS. **Off** opts the process out, keeping it at high performance even when Windows would otherwise throttle it. **System managed** returns the process to the default, where Windows decides.
+- The selected-process summary now reports the current efficiency mode, and every change is recorded in the activity audit under its own Efficiency Mode category.
+- Requires Windows 10 version 1709 or later. On older builds the menu reports that the feature is unavailable instead of failing silently.
 
 ### Fixed
 

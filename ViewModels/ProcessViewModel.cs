@@ -32,6 +32,7 @@ namespace ThreadPilot.ViewModels
         private readonly IAffinityApplyService affinityApplyService;
         private readonly IProcessAffinityApplyCoordinator processAffinityApplyCoordinator;
         private readonly IProcessMemoryPriorityService? memoryPriorityService;
+        private readonly IProcessEfficiencyModeService? efficiencyModeService;
         private readonly IProcessRuleCreationService? processRuleCreationService;
         private readonly IApplicationSettingsService? settingsService;
         private readonly Action<string> clipboardSetter;
@@ -187,7 +188,8 @@ namespace ThreadPilot.ViewModels
             Action<string>? clipboardSetter = null,
             Action<string>? executableLocationOpener = null,
             ILocalizationService? localizationService = null,
-            IApplicationSettingsService? settingsService = null)
+            IApplicationSettingsService? settingsService = null,
+            IProcessEfficiencyModeService? efficiencyModeService = null)
             : base(logger, enhancedLoggingService, activityAuditService)
         {
             this.processService = processService ?? throw new ArgumentNullException(nameof(processService));
@@ -210,6 +212,7 @@ namespace ThreadPilot.ViewModels
                 new CpuSelectionMigrationService(),
                 NullLogger<ProcessAffinityApplyCoordinator>.Instance);
             this.memoryPriorityService = memoryPriorityService;
+            this.efficiencyModeService = efficiencyModeService;
             this.settingsService = settingsService;
             this.IsAutomationMonitoringEnabled = settingsService?.Settings.EnableAutomationMonitoring ?? true;
             if (settingsService != null)
@@ -230,7 +233,8 @@ namespace ThreadPilot.ViewModels
                 memoryPriorityService,
                 persistentRuleStore,
                 persistentRuleMatcher,
-                localizationService);
+                localizationService,
+                efficiencyModeService);
 
             // Subscribe to topology detection events
             this.cpuTopologyService.TopologyDetected += this.OnTopologyDetected;

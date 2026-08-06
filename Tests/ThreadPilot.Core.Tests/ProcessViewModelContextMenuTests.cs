@@ -209,6 +209,101 @@ namespace ThreadPilot.Core.Tests
         }
 
         [Fact]
+        public async Task ContextEfficiencyModeCommand_CallsEfficiencyModeService()
+        {
+            var efficiencyModeService = new Mock<IProcessEfficiencyModeService>(MockBehavior.Strict);
+            efficiencyModeService
+                .Setup(service => service.SetEfficiencyModeAsync(It.IsAny<ProcessModel>(), ProcessEfficiencyMode.Enabled))
+                .ReturnsAsync(ProcessOperationResult.Succeeded("Efficiency mode applied.", "ok"));
+            efficiencyModeService
+                .Setup(service => service.GetEfficiencyModeAsync(It.IsAny<ProcessModel>()))
+                .ReturnsAsync(ProcessEfficiencyMode.Enabled);
+            var enhancedLoggingService = new Mock<IEnhancedLoggingService>(MockBehavior.Loose);
+            var audit = new ActivityAuditService(NullLogger<ActivityAuditService>.Instance);
+            var process = CreateProcess();
+            var viewModel = CreateViewModel(
+                CreateProcessService().Object,
+                efficiencyModeService: efficiencyModeService.Object,
+                enhancedLoggingService: enhancedLoggingService.Object,
+                activityAuditService: audit);
+
+            await viewModel.EnableContextEfficiencyModeCommand.ExecuteAsync(process);
+
+            efficiencyModeService.Verify(
+                service => service.SetEfficiencyModeAsync(process, ProcessEfficiencyMode.Enabled),
+                Times.Once);
+            var entry = Assert.Single(await audit.GetEntriesAsync());
+            Assert.Equal("Efficiency Mode", entry.Category);
+            Assert.Equal(ActivityAuditSeverity.Success, entry.Severity);
+            enhancedLoggingService.Verify(
+                service => service.LogUserActionAsync(
+                    "ProcessEfficiencyModeChanged",
+                    It.Is<string>(details => details.Contains("Game.exe") && details.Contains("Enabled")),
+                    It.Is<string>(context => context.Contains("PID: 42"))),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task ContextEfficiencyModeCommand_WhenSuccessful_UpdatesSelectedProcessSummary()
+        {
+            var efficiencyModeService = new Mock<IProcessEfficiencyModeService>(MockBehavior.Strict);
+            efficiencyModeService
+                .Setup(service => service.SetEfficiencyModeAsync(It.IsAny<ProcessModel>(), ProcessEfficiencyMode.SystemManaged))
+                .ReturnsAsync(ProcessOperationResult.Succeeded("Efficiency mode applied.", "ok"));
+            efficiencyModeService
+                .Setup(service => service.GetEfficiencyModeAsync(It.IsAny<ProcessModel>()))
+                .ReturnsAsync(ProcessEfficiencyMode.SystemManaged);
+            var viewModel = CreateViewModel(
+                CreateProcessService().Object,
+                efficiencyModeService: efficiencyModeService.Object);
+            var process = CreateProcess();
+
+            await viewModel.ResetContextEfficiencyModeCommand.ExecuteAsync(process);
+
+            Assert.Equal(ProcessEfficiencyMode.SystemManaged, viewModel.SelectedProcessSummary.EfficiencyMode);
+            Assert.Equal("Efficiency mode: system managed", viewModel.SelectedProcessSummary.EfficiencyModeText);
+        }
+
+        [Fact]
+        public async Task ContextEfficiencyModeCommand_WhenServiceFails_ShowsSafeUserMessage()
+        {
+            var efficiencyModeService = new Mock<IProcessEfficiencyModeService>(MockBehavior.Strict);
+            efficiencyModeService
+                .Setup(service => service.SetEfficiencyModeAsync(It.IsAny<ProcessModel>(), ProcessEfficiencyMode.Disabled))
+                .ReturnsAsync(ProcessOperationResult.Failed(
+                    "AccessDenied",
+                    ProcessOperationUserMessages.AccessDenied,
+                    "Access is denied.",
+                    isAccessDenied: true));
+            efficiencyModeService
+                .Setup(service => service.GetEfficiencyModeAsync(It.IsAny<ProcessModel>()))
+                .ReturnsAsync((ProcessEfficiencyMode?)null);
+            var audit = new ActivityAuditService(NullLogger<ActivityAuditService>.Instance);
+            var viewModel = CreateViewModel(
+                CreateProcessService().Object,
+                efficiencyModeService: efficiencyModeService.Object,
+                activityAuditService: audit);
+
+            await viewModel.DisableContextEfficiencyModeCommand.ExecuteAsync(CreateProcess());
+
+            Assert.Equal(ProcessOperationUserMessages.AccessDenied, viewModel.StatusMessage);
+            Assert.True(viewModel.HasError);
+            var entry = Assert.Single(await audit.GetEntriesAsync());
+            Assert.Equal("Efficiency Mode", entry.Category);
+            Assert.Equal(ActivityAuditSeverity.Warning, entry.Severity);
+        }
+
+        [Fact]
+        public async Task ContextEfficiencyModeCommand_WithoutService_ReportsUnavailableInsteadOfThrowing()
+        {
+            var viewModel = CreateViewModel(CreateProcessService().Object);
+
+            await viewModel.EnableContextEfficiencyModeCommand.ExecuteAsync(CreateProcess());
+
+            Assert.Equal("Efficiency mode is unavailable on this system.", viewModel.StatusMessage);
+        }
+
+        [Fact]
         public async Task ContextMemoryPriorityCommand_WhenServiceFails_ShowsSafeUserMessage()
         {
             var memoryPriorityService = new Mock<IProcessMemoryPriorityService>(MockBehavior.Strict);
@@ -757,6 +852,7 @@ namespace ThreadPilot.Core.Tests
             IProcessService processService,
             IProcessAffinityApplyCoordinator? processAffinityApplyCoordinator = null,
             IProcessMemoryPriorityService? memoryPriorityService = null,
+            IProcessEfficiencyModeService? efficiencyModeService = null,
             IPersistentProcessRuleStore? persistentRuleStore = null,
             IProcessRuleCreationService? processRuleCreationService = null,
             Action<string>? clipboardSetter = null,
@@ -802,7 +898,8 @@ namespace ThreadPilot.Core.Tests
                 persistentRuleMatcher: new PersistentProcessRuleMatcher(),
                 processRuleCreationService: processRuleCreationService,
                 clipboardSetter: clipboardSetter,
-                executableLocationOpener: executableLocationOpener);
+                executableLocationOpener: executableLocationOpener,
+                efficiencyModeService: efficiencyModeService);
         }
 
         private static ProcessModel CreateProcess(

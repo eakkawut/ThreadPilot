@@ -331,6 +331,7 @@
     <sys:String x:Key="ProcessSummary_MemoryUnavailable">Память: недоступна</sys:String>
     <sys:String x:Key="ProcessSummary_CpuPriorityUnavailable">CPU приоритет: недоступен</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityUnavailable">Приоритет памяти недоступен</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeUnavailable">Режим эффективности недоступен</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityUnavailable">Родственность: недоступна</sys:String>
     <sys:String x:Key="ProcessSummary_NoSavedRule">Нет сохраненного правила</sys:String>
     <sys:String x:Key="ProcessSummary_NoRecentAction">Нет недавних действий ThreadPilot</sys:String>
@@ -342,6 +343,10 @@
     <sys:String x:Key="ProcessSummary_CpuPriorityFormat">CPU приоритет: {0}</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityLegacyFormat">Привязка: устаревшая маска 0x{0:X}</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityFormat">Приоритет памяти: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeFormat">Режим эффективности: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOn">включён</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOff">выключен</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeSystemManaged">управляется системой</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleFallback">сохраненное правило</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleExistsFormat">Существует сохраненное правило: {0}.</sys:String>
 
@@ -365,6 +370,10 @@
     <sys:String x:Key="ProcessView_Rules">Правила</sys:String>
     <sys:String x:Key="ProcessView_Name">Имя</sys:String>
     <sys:String x:Key="ProcessView_SetMemoryPriority">Установить приоритет памяти</sys:String>
+    <sys:String x:Key="ProcessView_SetEfficiencyMode">Задать режим эффективности</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOn">Включить</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOff">Выключить</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeSystemManaged">Управляется системой</sys:String>
     <sys:String x:Key="ProcessView_PriorityVeryLow">Очень низкий</sys:String>
     <sys:String x:Key="ProcessView_PriorityMedium">Средний</sys:String>
     <sys:String x:Key="ProcessView_RefreshInfo">Обновить информацию о процессе</sys:String>

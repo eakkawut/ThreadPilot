@@ -331,6 +331,7 @@
     <sys:String x:Key="ProcessSummary_MemoryUnavailable">Memoria: non disponibile</sys:String>
     <sys:String x:Key="ProcessSummary_CpuPriorityUnavailable">CPU priorità: non disponibile</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityUnavailable">Priorità memoria non disponibile</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeUnavailable">Modalità efficienza non disponibile</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityUnavailable">Affinità: non disponibile</sys:String>
     <sys:String x:Key="ProcessSummary_NoSavedRule">Nessuna regola salvata</sys:String>
     <sys:String x:Key="ProcessSummary_NoRecentAction">Nessuna azione ThreadPilot recente</sys:String>
@@ -342,6 +343,10 @@
     <sys:String x:Key="ProcessSummary_CpuPriorityFormat">CPU priorità: {0}</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityLegacyFormat">Affinità: maschera legacy 0x{0:X}</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityFormat">Priorità memoria: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeFormat">Modalità efficienza: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOn">attiva</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOff">disattivata</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeSystemManaged">gestita dal sistema</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleFallback">regola salvata</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleExistsFormat">La regola salvata esiste: {0}</sys:String>
 
@@ -365,6 +370,10 @@
     <sys:String x:Key="ProcessView_Rules">Regole</sys:String>
     <sys:String x:Key="ProcessView_Name">Nome</sys:String>
     <sys:String x:Key="ProcessView_SetMemoryPriority">Imposta la priorità della memoria</sys:String>
+    <sys:String x:Key="ProcessView_SetEfficiencyMode">Imposta la modalità efficienza</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOn">Attiva</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOff">Disattivata</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeSystemManaged">Gestita dal sistema</sys:String>
     <sys:String x:Key="ProcessView_PriorityVeryLow">Molto basso</sys:String>
     <sys:String x:Key="ProcessView_PriorityMedium">Medio</sys:String>
     <sys:String x:Key="ProcessView_RefreshInfo">Aggiorna informazioni sul processo</sys:String>

@@ -78,6 +78,7 @@ namespace ThreadPilot.Platforms.Windows
     public enum ProcessInformationClass
     {
         ProcessMemoryPriority = 0,
+        ProcessPowerThrottling = 4,
     }
 
     [StructLayout(LayoutKind.Sequential)]

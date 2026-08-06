@@ -331,6 +331,7 @@
     <sys:String x:Key="ProcessSummary_MemoryUnavailable">Memory: unavailable</sys:String>
     <sys:String x:Key="ProcessSummary_CpuPriorityUnavailable">CPU priority: unavailable</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityUnavailable">Memory priority unavailable</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeUnavailable">Efficiency mode unavailable</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityUnavailable">Affinity: unavailable</sys:String>
     <sys:String x:Key="ProcessSummary_NoSavedRule">No saved rule</sys:String>
     <sys:String x:Key="ProcessSummary_NoRecentAction">No recent ThreadPilot action</sys:String>
@@ -342,6 +343,10 @@
     <sys:String x:Key="ProcessSummary_CpuPriorityFormat">CPU priority: {0}</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityLegacyFormat">Affinity: legacy mask 0x{0:X}</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityFormat">Memory priority: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeFormat">Efficiency mode: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOn">on</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOff">off</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeSystemManaged">system managed</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleFallback">saved rule</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleExistsFormat">Saved rule exists: {0}</sys:String>
     
@@ -365,6 +370,10 @@
     <sys:String x:Key="ProcessView_Rules">Rules</sys:String>
     <sys:String x:Key="ProcessView_Name">Name</sys:String>
     <sys:String x:Key="ProcessView_SetMemoryPriority">Set Memory Priority</sys:String>
+    <sys:String x:Key="ProcessView_SetEfficiencyMode">Set Efficiency Mode</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOn">On</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOff">Off</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeSystemManaged">System Managed</sys:String>
     <sys:String x:Key="ProcessView_PriorityVeryLow">Very Low</sys:String>
     <sys:String x:Key="ProcessView_PriorityMedium">Medium</sys:String>
     <sys:String x:Key="ProcessView_RefreshInfo">Refresh Process Info</sys:String>

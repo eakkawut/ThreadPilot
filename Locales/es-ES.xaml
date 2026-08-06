@@ -331,6 +331,7 @@
     <sys:String x:Key="ProcessSummary_MemoryUnavailable">Memoria: no disponible</sys:String>
     <sys:String x:Key="ProcessSummary_CpuPriorityUnavailable">CPU prioridad: no disponible</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityUnavailable">Prioridad de memoria no disponible</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeUnavailable">Modo de eficiencia no disponible</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityUnavailable">Afinidad: no disponible</sys:String>
     <sys:String x:Key="ProcessSummary_NoSavedRule">Ninguna regla guardada</sys:String>
     <sys:String x:Key="ProcessSummary_NoRecentAction">Ninguna acción ThreadPilot reciente</sys:String>
@@ -342,6 +343,10 @@
     <sys:String x:Key="ProcessSummary_CpuPriorityFormat">CPU prioridad: {0}</sys:String>
     <sys:String x:Key="ProcessSummary_AffinityLegacyFormat">Afinidad: máscara heredada 0x{0:X}</sys:String>
     <sys:String x:Key="ProcessSummary_MemoryPriorityFormat">Prioridad de memoria: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeFormat">Modo de eficiencia: {0}</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOn">activado</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeOff">desactivado</sys:String>
+    <sys:String x:Key="ProcessSummary_EfficiencyModeSystemManaged">gestionado por el sistema</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleFallback">regla guardada</sys:String>
     <sys:String x:Key="ProcessSummary_SavedRuleExistsFormat">La regla guardada existe: {0}</sys:String>
 
@@ -365,6 +370,10 @@
     <sys:String x:Key="ProcessView_Rules">Reglas</sys:String>
     <sys:String x:Key="ProcessView_Name">Nombre</sys:String>
     <sys:String x:Key="ProcessView_SetMemoryPriority">Establecer prioridad de memoria</sys:String>
+    <sys:String x:Key="ProcessView_SetEfficiencyMode">Establecer modo de eficiencia</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOn">Activado</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeOff">Desactivado</sys:String>
+    <sys:String x:Key="ProcessView_EfficiencyModeSystemManaged">Gestionado por el sistema</sys:String>
     <sys:String x:Key="ProcessView_PriorityVeryLow">Muy bajo</sys:String>
     <sys:String x:Key="ProcessView_PriorityMedium">Medio</sys:String>
     <sys:String x:Key="ProcessView_RefreshInfo">Actualizar información del proceso</sys:String>

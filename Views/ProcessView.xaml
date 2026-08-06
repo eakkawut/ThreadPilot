@@ -352,6 +352,21 @@
                                                           Command="{Binding SetContextMemoryPriorityNormalCommand}"
                                                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                             </MenuItem>
+                                            <MenuItem Style="{StaticResource ProcessContextMenuItemStyle}"
+                                                      Header="{DynamicResource ProcessView_SetEfficiencyMode}">
+                                                <MenuItem Style="{StaticResource ProcessContextMenuItemStyle}"
+                                                          Header="{DynamicResource ProcessView_EfficiencyModeOn}"
+                                                          Command="{Binding EnableContextEfficiencyModeCommand}"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                <MenuItem Style="{StaticResource ProcessContextMenuItemStyle}"
+                                                          Header="{DynamicResource ProcessView_EfficiencyModeOff}"
+                                                          Command="{Binding DisableContextEfficiencyModeCommand}"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                <MenuItem Style="{StaticResource ProcessContextMenuItemStyle}"
+                                                          Header="{DynamicResource ProcessView_EfficiencyModeSystemManaged}"
+                                                          Command="{Binding ResetContextEfficiencyModeCommand}"
+                                                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            </MenuItem>
                                             <Separator Style="{StaticResource ProcessContextMenuSeparatorStyle}"/>
                                             <MenuItem Style="{StaticResource ProcessContextMenuItemStyle}"
                                                       Header="{DynamicResource ProcessView_OpenLocation}"
@@ -476,6 +491,9 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,0,18,4"/>
                             <TextBlock Text="{Binding SelectedProcessSummary.MemoryPriorityText}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,0,18,4"/>
+                            <TextBlock Text="{Binding SelectedProcessSummary.EfficiencyModeText}"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,0,18,4"/>
                             <TextBlock Text="{Binding SelectedProcessSummary.AffinityText}"

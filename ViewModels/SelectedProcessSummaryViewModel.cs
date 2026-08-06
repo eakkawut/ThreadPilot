@@ -12,6 +12,7 @@ namespace ThreadPilot.ViewModels
     public sealed class SelectedProcessSummaryViewModel : ObservableObject
     {
         private readonly IProcessMemoryPriorityService? memoryPriorityService;
+        private readonly IProcessEfficiencyModeService? efficiencyModeService;
         private readonly IPersistentProcessRuleStore? persistentRuleStore;
         private readonly IPersistentProcessRuleMatcher? persistentRuleMatcher;
         private readonly ILocalizationService? localizationService;
@@ -24,12 +25,14 @@ namespace ThreadPilot.ViewModels
         private ProcessPriorityClass cpuPriority;
         private long processorAffinity;
         private ProcessMemoryPriority? memoryPriority;
+        private ProcessEfficiencyMode? efficiencyMode;
         private string processTitle = "No process selected";
         private string currentProcessStatusText = "No process selected";
         private string cpuUsageText = "CPU: unavailable";
         private string memoryUsageText = "Memory: unavailable";
         private string cpuPriorityText = "CPU priority: unavailable";
         private string memoryPriorityText = "Memory priority unavailable";
+        private string efficiencyModeText = "Efficiency mode unavailable";
         private string affinityText = "Affinity: unavailable";
         private string ruleStatusText = "No saved rule";
         private string lastOperationMessage = "No recent ThreadPilot action";
@@ -42,9 +45,11 @@ namespace ThreadPilot.ViewModels
             IProcessMemoryPriorityService? memoryPriorityService = null,
             IPersistentProcessRuleStore? persistentRuleStore = null,
             IPersistentProcessRuleMatcher? persistentRuleMatcher = null,
-            ILocalizationService? localizationService = null)
+            ILocalizationService? localizationService = null,
+            IProcessEfficiencyModeService? efficiencyModeService = null)
         {
             this.memoryPriorityService = memoryPriorityService;
+            this.efficiencyModeService = efficiencyModeService;
             this.persistentRuleStore = persistentRuleStore;
             this.persistentRuleMatcher = persistentRuleMatcher;
             this.localizationService = localizationService;
@@ -105,6 +110,12 @@ namespace ThreadPilot.ViewModels
             private set => this.SetProperty(ref this.memoryPriority, value);
         }
 
+        public ProcessEfficiencyMode? EfficiencyMode
+        {
+            get => this.efficiencyMode;
+            private set => this.SetProperty(ref this.efficiencyMode, value);
+        }
+
         public string ProcessTitle
         {
             get => this.processTitle;
@@ -139,6 +150,12 @@ namespace ThreadPilot.ViewModels
         {
             get => this.memoryPriorityText;
             private set => this.SetProperty(ref this.memoryPriorityText, value);
+        }
+
+        public string EfficiencyModeText
+        {
+            get => this.efficiencyModeText;
+            private set => this.SetProperty(ref this.efficiencyModeText, value);
         }
 
         public string AffinityText
@@ -214,6 +231,12 @@ namespace ThreadPilot.ViewModels
                 return;
             }
 
+            await this.UpdateEfficiencyModeAsync(process, version);
+            if (!this.IsCurrentVersion(version))
+            {
+                return;
+            }
+
             await this.UpdateRuleStatusAsync(process, version);
         }
 
@@ -244,6 +267,7 @@ namespace ThreadPilot.ViewModels
             this.CpuPriority = default;
             this.ProcessorAffinity = 0;
             this.MemoryPriority = null;
+            this.EfficiencyMode = null;
             this.IsProtectedOrAccessDenied = false;
             this.HasThreadPilotRule = false;
             this.ProcessTitle = this.L("ProcessView_NoProcessSelected", "No process selected");
@@ -252,6 +276,7 @@ namespace ThreadPilot.ViewModels
             this.MemoryUsageText = this.L("ProcessSummary_MemoryUnavailable", "Memory: unavailable");
             this.CpuPriorityText = this.L("ProcessSummary_CpuPriorityUnavailable", "CPU priority: unavailable");
             this.MemoryPriorityText = this.L("ProcessSummary_MemoryPriorityUnavailable", "Memory priority unavailable");
+            this.EfficiencyModeText = this.L("ProcessSummary_EfficiencyModeUnavailable", "Efficiency mode unavailable");
             this.AffinityText = this.L("ProcessSummary_AffinityUnavailable", "Affinity: unavailable");
             this.RuleStatusText = this.L("ProcessSummary_NoSavedRule", "No saved rule");
             this.UpdateLastOperation(lastOperationMessage, lastOperationIsError);
@@ -294,6 +319,54 @@ namespace ThreadPilot.ViewModels
                 this.MemoryPriorityText = this.L("ProcessSummary_MemoryPriorityUnavailable", "Memory priority unavailable");
             }
         }
+
+        private async Task UpdateEfficiencyModeAsync(ProcessModel process, int version)
+        {
+            this.EfficiencyMode = null;
+            this.EfficiencyModeText = this.L("ProcessSummary_EfficiencyModeUnavailable", "Efficiency mode unavailable");
+
+            if (this.efficiencyModeService == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var mode = await this.efficiencyModeService.GetEfficiencyModeAsync(process);
+                if (!this.IsCurrentVersion(version))
+                {
+                    return;
+                }
+
+                if (mode == null)
+                {
+                    return;
+                }
+
+                this.EfficiencyMode = mode.Value;
+                this.EfficiencyModeText = this.L(
+                    "ProcessSummary_EfficiencyModeFormat",
+                    "Efficiency mode: {0}",
+                    this.DescribeEfficiencyMode(mode.Value));
+            }
+            catch (Exception)
+            {
+                if (!this.IsCurrentVersion(version))
+                {
+                    return;
+                }
+
+                this.EfficiencyMode = null;
+                this.EfficiencyModeText = this.L("ProcessSummary_EfficiencyModeUnavailable", "Efficiency mode unavailable");
+            }
+        }
+
+        private string DescribeEfficiencyMode(ProcessEfficiencyMode mode) => mode switch
+        {
+            Models.ProcessEfficiencyMode.Enabled => this.L("ProcessSummary_EfficiencyModeOn", "on"),
+            Models.ProcessEfficiencyMode.Disabled => this.L("ProcessSummary_EfficiencyModeOff", "off"),
+            _ => this.L("ProcessSummary_EfficiencyModeSystemManaged", "system managed"),
+        };
 
         private async Task UpdateRuleStatusAsync(ProcessModel process, int version)
         {
